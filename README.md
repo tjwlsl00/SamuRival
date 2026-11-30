@@ -18,7 +18,11 @@
 操作方法
 --
 <img width="1920" height="1080" alt="스크린샷 2026-11-30 183343" src="https://github.com/user-attachments/assets/3884c2cf-5f4f-4ef0-96a3-c9b0a1304e72" /><br>
-ノートパソコンでのゲーム実装は入力値に制限がかかっているため、外部キーボードのご利用をお勧めします！
+                                                                      ＜キーボード操作＞<br>
+                                                                                       <br> 
+                                 ノートパソコンでのゲーム実装は入力値に制限がかかっているため、外部キーボードのご利用をお勧めします！<br>
+                                 <br>
+                                 <br>
 <br>
 <img width="1920" height="1080" alt="스크린샷 2026-11-30 183349" src="https://github.com/user-attachments/assets/5ff2995a-d100-4b77-b4f8-f564275314e2" />
 
