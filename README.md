@@ -5,19 +5,20 @@
 
 メイン画面
 --
-<img width="1917" height="1077" alt="Image" src="https://github.com/user-attachments/assets/fc85f02a-917b-429c-b6d9-320a78c9845b" />
+<img width="1920" height="1080" alt="스크린샷 2026-11-30 183328" src="https://github.com/user-attachments/assets/139be1b4-3f91-40a7-8f9c-03cc2ab3a71d" />
 
 テーマ、勝利条件
 --
-<img width="1919" height="1079" alt="Image" src="https://github.com/user-attachments/assets/f40538c7-b47a-4fce-bbc9-18a4e9ace7a4" />
+<img width="1920" height="1080" alt="스크린샷 2026-11-30 183334" src="https://github.com/user-attachments/assets/6ca9236b-2379-4fd6-a347-d6c2573afaf0" />
 
 登場種目
 --
-<img width="1576" height="879" alt="Image" src="https://github.com/user-attachments/assets/463cb2fd-4005-4e26-9dd3-6ea7245c385d" />
+<img width="1920" height="1080" alt="스크린샷 2026-11-30 183338" src="https://github.com/user-attachments/assets/aaac6ccb-323e-4015-bede-1a528e6c34e3" />
 
 操作方法
 --
-<img width="1573" height="880" alt="Image" src="https://github.com/user-attachments/assets/1db04ddc-c4f1-4078-b88b-de2bba487906" />
+<img width="1920" height="1080" alt="스크린샷 2026-11-30 183343" src="https://github.com/user-attachments/assets/3884c2cf-5f4f-4ef0-96a3-c9b0a1304e72" />
+<img width="1920" height="1080" alt="스크린샷 2026-11-30 183349" src="https://github.com/user-attachments/assets/5ff2995a-d100-4b77-b4f8-f564275314e2" />
 
 ゲームプレイ動画
 --
