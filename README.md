@@ -20,7 +20,7 @@
 <img width="1920" height="1080" alt="스크린샷 2026-11-30 183343" src="https://github.com/user-attachments/assets/3884c2cf-5f4f-4ef0-96a3-c9b0a1304e72" />
 <img width="1920" height="1080" alt="스크린샷 2026-11-30 183349" src="https://github.com/user-attachments/assets/5ff2995a-d100-4b77-b4f8-f564275314e2" />
 
-ゲームプレイ動画
+ゲームプレイ動画（更新中）
 --
 [<img width="1917" height="1077" alt="유튜브 썸네일" src="https://github.com/user-attachments/assets/fc85f02a-917b-429c-b6d9-320a78c9845b" />](https://www.youtube.com/watch?v=so1GkODCbRw)
 https://youtu.be/so1GkODCbRw
