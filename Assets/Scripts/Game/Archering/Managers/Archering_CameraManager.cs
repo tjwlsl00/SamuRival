@@ -98,13 +98,19 @@ public class Archering_CameraManager : MonoBehaviour
             }
             else
             {
-                // 키 누르는 동안 위 카메라 전환 
-                if ((Input.GetKeyDown(targetKey) || rtDown[team]) && !isUpCam)
+                // 혼자 하기: AI 차례에는 사람이 위 카메라 키를 눌러도 반응하지 않음
+                bool humanControl = true;
+                Global_DirectionManager dm = Global_DirectionManager.Instance;
+                if (dm != null && dm.isSinglePlay)
+                    humanControl = !dm.IsAI(isRedTurn ? MenuSide.Red : MenuSide.Blue);
+
+                // 키 누르는 동안 위 카메라 전환
+                if (humanControl && (Input.GetKeyDown(targetKey) || rtDown[team]) && !isUpCam)
                 {
                     isUpCam = true;
                     HoldUpCamere();
                 }
-                // 키를 떼는 순간 원래 카메라로 복귀
+                // 키를 떼는 순간 원래 카메라로 복귀 (기존 그대로)
                 else if ((Input.GetKeyUp(targetKey) || rtUp[team]) && isUpCam)
                 {
                     isUpCam = false;

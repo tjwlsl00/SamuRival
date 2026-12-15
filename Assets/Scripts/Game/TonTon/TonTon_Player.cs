@@ -10,6 +10,9 @@ public class TonTon_Player : MonoBehaviour
 {
     public TonTon_TeamSide tonton_TeamSide;
 
+    // 혼자 하기(AI 대전): 이 플레이어를 AI가 조작하는지
+    [HideInInspector] public bool isAI = false;
+
     // 애니메이션
     private Animator animator;
     // 오디오 
@@ -68,6 +71,8 @@ public class TonTon_Player : MonoBehaviour
     // 커맨드를 틀렸을 때 호출 (TonTon_CommandManager)
     public void RumbleWrong()
     {
+        if (isAI) return;
+
         if (rumbleRoutine != null) StopCoroutine(rumbleRoutine);
         rumbleRoutine = StartCoroutine(RumbleRoutine(wrongRumbleLow, wrongRumbleHigh, wrongRumbleDuration));
     }
@@ -75,6 +80,8 @@ public class TonTon_Player : MonoBehaviour
     // 얼었을 때 호출: 처음에 강하게 한 번, 이후 얼어 있는 동안 약하게 떨림
     public void RumbleFreeze(float totalDuration)
     {
+        if (isAI) return;
+
         if (rumbleRoutine != null) StopCoroutine(rumbleRoutine);
         rumbleRoutine = StartCoroutine(FreezeRumbleRoutine(totalDuration));
     }

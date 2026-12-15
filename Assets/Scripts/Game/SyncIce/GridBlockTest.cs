@@ -14,6 +14,7 @@ public class GridBlockTest : MonoBehaviour
     public int gridSize = 8;
     public float worldCellSize = 1.0f;
     public float fallInterval = 0.85f;
+    public float coopFallMultiplier = 1.5f;
     public float initialMoveDelay = 0.2f;
     public float repeatMoveRate = 0.09f;
 
@@ -44,6 +45,9 @@ public class GridBlockTest : MonoBehaviour
     private Image current2DImage;
     private Vector2Int currentCoord;
     private BlockOwner currentOwner;
+
+    private Sprite defaultBlockSprite;
+    private Sprite coopDiagonalSplitSprite;
 
     private float cellSize;
     private float remainingTime;
@@ -81,7 +85,6 @@ public class GridBlockTest : MonoBehaviour
 
     private readonly Color colorP1 = new Color(0.2f, 0.7f, 1f, 1f);
     private readonly Color colorP2 = new Color(1f, 0.35f, 0.35f, 1f);
-    private readonly Color colorCoop = new Color(0.75f, 0.35f, 1f, 1f);
     #endregion
 
     void Awake()
@@ -96,6 +99,13 @@ public class GridBlockTest : MonoBehaviour
         gridData = new int[gridSize, gridSize];
         spawned3DBlocks = new GameObject[gridSize, gridSize];
 
+        if (block2DPrefab != null)
+        {
+            Image prefabImg = block2DPrefab.GetComponent<Image>();
+            if (prefabImg != null) defaultBlockSprite = prefabImg.sprite;
+        }
+        coopDiagonalSplitSprite = CreateDiagonalCoopSprite(128);
+
         RectTransform gridPanel = SyncIce_UIManager.Instance.gridPanel2D;
         var centerLayout = gridPanel.GetComponent<GridLayoutGroup>();
         if (centerLayout != null) Destroy(centerLayout);
@@ -108,6 +118,25 @@ public class GridBlockTest : MonoBehaviour
 
         LoadSingleStatuePattern();
         SyncIce_UIManager.Instance.DrawAllBlueprints(targetBlueprint, gridSize);
+    }
+
+    Sprite CreateDiagonalCoopSprite(int size)
+    {
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                Color pixelCol = (x < y) ? colorP1 : colorP2;
+                tex.SetPixel(x, y, pixelCol);
+            }
+        }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
     }
 
     public void StartGameAfterCountdown()
@@ -201,6 +230,14 @@ public class GridBlockTest : MonoBehaviour
         GameObject obj2D = Instantiate(block2DPrefab, SyncIce_UIManager.Instance.gridPanel2D);
         current2DBlock = obj2D.GetComponent<RectTransform>();
         current2DImage = obj2D.GetComponent<Image>();
+
+        if (current2DImage != null)
+        {
+            current2DImage.sprite = (currentOwner == BlockOwner.Coop_Purple)
+                ? coopDiagonalSplitSprite
+                : defaultBlockSprite;
+        }
+
         SetupBlockRect(current2DBlock);
         current2DBlock.SetAsLastSibling();
         Update2DBlockPosition();
@@ -213,6 +250,14 @@ public class GridBlockTest : MonoBehaviour
 
         gridData[currentCoord.x, currentCoord.y] = 1;
 
+        bool isCorrectPlace = (targetBlueprint[currentCoord.x, currentCoord.y] == 1);
+
+        if (isCorrectPlace)
+        {
+            SyncIce_UIManager.Instance?.MarkBlueprintCellMatched(currentCoord.x, currentCoord.y);
+        }
+        SyncIce_UIManager.Instance?.PlayPlaceExpression(currentOwner, isCorrectPlace);
+
         if (current2DImage != null)
         {
             if (placedBlockSprite != null)
@@ -222,6 +267,7 @@ public class GridBlockTest : MonoBehaviour
             }
             else
             {
+                current2DImage.sprite = defaultBlockSprite;
                 current2DImage.color = new Color(0.95f, 0.98f, 1f, 1f);
             }
         }
@@ -280,6 +326,7 @@ public class GridBlockTest : MonoBehaviour
         if (target != null) target.localScale = normalScale;
     }
     #endregion
+
     #region 컨트롤러 입력 / 진동
     int GetPlayerJoyNum(int playerIndex)
     {
@@ -290,6 +337,7 @@ public class GridBlockTest : MonoBehaviour
         }
         return playerIndex + 1;
     }
+
     void PollPadStick()
     {
         for (int i = 0; i < 2; i++)
@@ -315,10 +363,12 @@ public class GridBlockTest : MonoBehaviour
             else padDownState[i] = v < -stickRelease;
         }
     }
+
     KeyCode PadKey(int joyNum, int button)
     {
         return (KeyCode)((int)KeyCode.Joystick1Button0 + 20 * (joyNum - 1) + button);
     }
+
     bool IsPlaceButtonDown()
     {
         int p1Joy = GetPlayerJoyNum(0);
@@ -327,16 +377,13 @@ public class GridBlockTest : MonoBehaviour
         bool p2Down = Input.GetKeyDown(PadKey(p2Joy, padPlaceButton));
         switch (currentOwner)
         {
-            case BlockOwner.Player1_Blue:
-                return p1Down;
-            case BlockOwner.Player2_Red:
-                return p2Down;
-            case BlockOwner.Coop_Purple:
-                return p1Down || p2Down;
-            default:
-                return false;
+            case BlockOwner.Player1_Blue: return p1Down;
+            case BlockOwner.Player2_Red: return p2Down;
+            case BlockOwner.Coop_Purple: return p1Down || p2Down;
+            default: return false;
         }
     }
+
     bool IsPlaceButtonHeld()
     {
         int p1Joy = GetPlayerJoyNum(0);
@@ -345,25 +392,21 @@ public class GridBlockTest : MonoBehaviour
         bool p2Held = Input.GetKey(PadKey(p2Joy, padPlaceButton));
         switch (currentOwner)
         {
-            case BlockOwner.Player1_Blue:
-                return p1Held;
-            case BlockOwner.Player2_Red:
-                return p2Held;
-            case BlockOwner.Coop_Purple:
-                return p1Held || p2Held;
-            default:
-                return false;
+            case BlockOwner.Player1_Blue: return p1Held;
+            case BlockOwner.Player2_Red: return p2Held;
+            case BlockOwner.Coop_Purple: return p1Held || p2Held;
+            default: return false;
         }
     }
+
     Gamepad GetGamepad(int player)
     {
         PadHelper.UpdateActivePad(player);
         return PadHelper.GetGamepad(player);
     }
-    public void RumbleGo()
-    {
-        PlayCueRumble(goRumbleLow, goRumbleHigh, goRumbleDuration);
-    }
+
+    public void RumbleGo() => PlayCueRumble(goRumbleLow, goRumbleHigh, goRumbleDuration);
+
     void PlayCueRumble(float low, float high, float duration)
     {
         for (int i = 0; i < 2; i++)
@@ -372,14 +415,18 @@ public class GridBlockTest : MonoBehaviour
             if (pad != null) StartCoroutine(CueRumbleRoutine(pad, low, high, duration));
         }
     }
+
     IEnumerator CueRumbleRoutine(Gamepad pad, float low, float high, float duration)
     {
         pad.SetMotorSpeeds(low, high);
         yield return new WaitForSecondsRealtime(duration);
         if (!conflictRumbling) pad.SetMotorSpeeds(0f, 0f);
     }
+
     void SetConflictRumble(bool on)
     {
+        SyncIce_UIManager.Instance?.SetConflictExpression(on);
+
         if (on)
         {
             if (!conflictRumbling)
@@ -403,6 +450,7 @@ public class GridBlockTest : MonoBehaviour
             }
         }
     }
+
     void OnDisable()
     {
         for (int i = 0; i < 2; i++)
@@ -413,6 +461,7 @@ public class GridBlockTest : MonoBehaviour
         conflictRumbling = false;
     }
     #endregion
+
     #region 3. 실시간 입력 및 이동 제어
     void Update()
     {
@@ -422,6 +471,7 @@ public class GridBlockTest : MonoBehaviour
             return;
         }
         PollPadStick();
+
         remainingTime -= Time.deltaTime;
         if (remainingTime <= 0f)
         {
@@ -436,29 +486,46 @@ public class GridBlockTest : MonoBehaviour
             urgentRumbled = true;
             PlayCueRumble(urgentRumbleLow, urgentRumbleHigh, urgentRumbleDuration);
         }
+
         if (current2DBlock == null) return;
+
         int p1KeyDir = Input.GetKey(KeyCode.A) ? -1 : (Input.GetKey(KeyCode.D) ? 1 : 0);
         int p2KeyDir = Input.GetKey(KeyCode.LeftArrow) ? -1 : (Input.GetKey(KeyCode.RightArrow) ? 1 : 0);
         int p1Dir = p1KeyDir != 0 ? p1KeyDir : padDirState[0];
         int p2Dir = p2KeyDir != 0 ? p2KeyDir : padDirState[1];
+
+        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.RightArrow))
+        {
+            Debug.Log($"owner={currentOwner}, p1Key={p1KeyDir}, p2Key={p2KeyDir}, x={currentCoord.x}, obj={name}");
+        }
+
         HandleTurnMovement(p1Dir, p2Dir);
+
         bool p1Down = Input.GetKey(KeyCode.S) || padDownState[0];
         bool p2Down = Input.GetKey(KeyCode.DownArrow) || padDownState[1];
         HandleTurnDownMovement(p1Down, p2Down);
+
         if (current2DBlock == null) return;
+
         if (Input.GetKeyDown(KeyCode.Space) || IsPlaceButtonDown())
         {
             if (gridData[currentCoord.x, currentCoord.y] == 0) LockCurrentBlock();
             return;
         }
+
+        float currentFallInterval = (currentOwner == BlockOwner.Coop_Purple)
+            ? fallInterval * coopFallMultiplier
+            : fallInterval;
+
         fallTimer += Time.deltaTime;
-        if (fallTimer >= fallInterval)
+        if (fallTimer >= currentFallInterval)
         {
             fallTimer = 0f;
             MoveDownOneStep();
         }
         SyncIce_UIManager.Instance.UpdateSpaceKeyVisual(Input.GetKey(KeyCode.Space) || IsPlaceButtonHeld());
     }
+
     void HandleTurnDownMovement(bool p1Down, bool p2Down)
     {
         bool isDownActive = (currentOwner == BlockOwner.Player1_Blue) ? p1Down :
@@ -485,10 +552,12 @@ public class GridBlockTest : MonoBehaviour
             downHoldTimer = 0f;
         }
     }
+
     void HandleTurnMovement(int p1Dir, int p2Dir)
     {
         bool isConflict = currentOwner == BlockOwner.Coop_Purple && p1Dir != 0 && p2Dir != 0 && p1Dir != p2Dir;
         SetConflictRumble(isConflict);
+
         if (currentOwner == BlockOwner.Player1_Blue) ProcessSingleMove(p1Dir);
         else if (currentOwner == BlockOwner.Player2_Red) ProcessSingleMove(p2Dir);
         else
@@ -510,6 +579,7 @@ public class GridBlockTest : MonoBehaviour
             }
         }
     }
+
     void ProcessSingleMove(int dir)
     {
         if (dir != 0)
@@ -533,6 +603,7 @@ public class GridBlockTest : MonoBehaviour
             Update2DBlockPosition();
         }
     }
+
     void TryMoveHorizontal(int dir)
     {
         int nextX = currentCoord.x + dir;
@@ -543,6 +614,7 @@ public class GridBlockTest : MonoBehaviour
             SyncIce_SoundManager.Instance?.PlayBlockMove();
         }
     }
+
     void MoveDownOneStep()
     {
         if (currentCoord.y > 0)
@@ -561,18 +633,20 @@ public class GridBlockTest : MonoBehaviour
             }
         }
     }
+
     void Update2DBlockPosition()
     {
         current2DBlock.anchoredPosition = new Vector2(currentCoord.x * cellSize, currentCoord.y * cellSize);
         if (current2DImage != null)
         {
             Color baseCol = currentOwner == BlockOwner.Player1_Blue ? colorP1 :
-            (currentOwner == BlockOwner.Player2_Red ? colorP2 : colorCoop);
+                           (currentOwner == BlockOwner.Player2_Red ? colorP2 : Color.white);
             if (gridData[currentCoord.x, currentCoord.y] == 1) baseCol.a = 0.45f;
             current2DImage.color = baseCol;
         }
     }
     #endregion
+
     #region 4. 게임 종료 및 3D 판정 연출
     void TriggerGameFinish()
     {
@@ -582,16 +656,14 @@ public class GridBlockTest : MonoBehaviour
         if (current2DBlock != null) Destroy(current2DBlock.gameObject);
         StartCoroutine(FinishAndScoreRoutine());
     }
+
     IEnumerator FinishAndScoreRoutine()
     {
-        // 1. 먼저 인게임 화면 위에서 "시간 종료!" (또는 "完成！") 알림 연출 대기
         yield return StartCoroutine(SyncIce_UIManager.Instance.PlayFinishNoticeRoutine(remainingTime <= 0f));
 
-        // 2. 알림 연출이 끝난 후 채점 결과 화면으로 전환
         SyncIce_UIManager.Instance.SwitchToEndUI();
 
         int matched = 0;
-
         int wrongPlaced = 0;
         for (int y = 0; y < gridSize; y++)
         {
@@ -605,12 +677,14 @@ public class GridBlockTest : MonoBehaviour
         float targetAccuracy = (rawScore / totalTargetBlocks) * 100f;
         bool isClear = targetAccuracy >= clearAccuracyThreshold;
         bool isFinal = (currentPatternIndex % 3) == 2;
+
         yield return StartCoroutine(SyncIce_UIManager.Instance.PlayScoreCountUpRoutine(targetAccuracy, isClear, isFinal));
         if (isClear && clearSnowParticle != null)
         {
             clearSnowParticle.Play();
         }
         StartCoroutine(Evaluate3DBlocksVisualRoutine(isClear));
+
         if (characterSpawner != null)
         {
             characterSpawner.SpawnPlayer();
@@ -619,6 +693,7 @@ public class GridBlockTest : MonoBehaviour
         yield return new WaitForSeconds(0.7f);
         SyncIce_UIManager.Instance.ShowResultButtonPanel();
     }
+
     IEnumerator Evaluate3DBlocksVisualRoutine(bool isClear)
     {
         bool hasPlayedCollapseSound = false;
@@ -658,17 +733,20 @@ public class GridBlockTest : MonoBehaviour
             yield return new WaitForSeconds(0.04f);
         }
     }
+
     public void OnClickNextStage()
     {
         currentPatternIndex++;
         if (SyncIce_SceneManager.Instance != null) SyncIce_SceneManager.Instance.RestartScene();
         else UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
     }
+
     public void OnClickRetry()
     {
         if (SyncIce_SceneManager.Instance != null) SyncIce_SceneManager.Instance.RestartScene();
         else UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
     }
+
     public void OnClickQuit()
     {
         currentPatternIndex = 0;

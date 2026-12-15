@@ -611,6 +611,26 @@ MonoBehaviour:
     m_Key: KEY_Right
     m_Metadata:
       m_Items: []
+  - m_Id: 28642606359052288
+    m_Key: KEY_ChoosePlayer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28644882779799552
+    m_Key: KEY_AfterStart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28654806582755328
+    m_Key: KEY_OneTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28654962380177408
+    m_Key: KEY_5Time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28655194451017728
+    m_Key: KEY_Together
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

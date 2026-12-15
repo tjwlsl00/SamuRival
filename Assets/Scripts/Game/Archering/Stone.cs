@@ -76,6 +76,18 @@ public class Stone : MonoBehaviour
     // bool 
     private bool isFired = false;
 
+    // 혼자 하기(AI 대전)
+    [HideInInspector] public bool isAI = false;
+    [HideInInspector] public float aiAimInput = 0f;       // AI가 넣는 조준 입력 (-1 ~ 1)
+    [HideInInspector] public bool aiPressRequest = false; // AI의 확정/발사 키 입력
+
+    // 던진 거리 학습 (모든 스톤 공유): 힘 100%일 때 이동 거리 추정값
+    public static readonly List<Vector2> throwSamples = new List<Vector2>();
+    private const int maxThrowSamples = 8;
+    private Vector3 fireStartPos;
+    private float firedRatio;
+    private bool hitOtherStone;
+
     void Awake()
     {
         stoneRigidbody = GetComponent<Rigidbody>();
@@ -84,6 +96,18 @@ public class Stone : MonoBehaviour
     void Start()
     {
         SetUpKey();
+
+        // 혼자 하기: 내 진영이 AI인지 확인
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        if (dm != null && dm.isSinglePlay)
+        {
+            MenuSide side = (myTeam == Team.RedStone) ? MenuSide.Red : MenuSide.Blue;
+            if (dm.IsAI(side))
+            {
+                isAI = true;
+                gameObject.AddComponent<Archering_AI>().Init(this);
+            }
+        }
     }
 
     void Update()
@@ -171,7 +195,11 @@ public class Stone : MonoBehaviour
 
         float inputDir = 0f;
 
-        if (myTeam == Team.BlueStone)
+        if (isAI)
+        {
+            inputDir = aiAimInput;
+        }
+        else if (myTeam == Team.BlueStone)
         {
             // 1P (Blue): 키보드 A / D 또는 블루 패드 좌우 스틱
             float keyDir = (Input.GetKey(KeyCode.A) ? -1f : 0f) + (Input.GetKey(KeyCode.D) ? 1f : 0f);
@@ -230,6 +258,10 @@ public class Stone : MonoBehaviour
 
     private void FireStone()
     {
+        fireStartPos = transform.position;
+        firedRatio = currentForceRatio;
+        hitOtherStone = false;
+
         turnCrashSoundCount = 0;
         lastCrashSoundTime = -1f;
         HideGhostStone();
@@ -253,7 +285,7 @@ public class Stone : MonoBehaviour
     #region 조작 상태 / 정지 체크
     private void SwitchStoneState()
     {
-        bool isKeyPressed = Input.GetKeyDown(keyCode) || Input.GetKeyDown(padKeyCode);
+        bool isKeyPressed = isAI ? ConsumeAIPress() : (Input.GetKeyDown(keyCode) || Input.GetKeyDown(padKeyCode));
         int teamIndex = (myTeam == Team.RedStone) ? 0 : 1;
 
         switch (currentState)
@@ -325,6 +357,7 @@ public class Stone : MonoBehaviour
                 if (stopTimer >= stopDuration)
                 {
                     isFired = false;
+                    LearnThrowDistance();
                     StopMyPadRumble();
 
                     // 물리 정지 
@@ -465,6 +498,8 @@ public class Stone : MonoBehaviour
     #region 충돌 이벤트(다른 말이랑 충돌시)
     private void OnCollisionEnter(Collision collision)
     {
+        if (isFired) hitOtherStone = true;
+
         if (collision.gameObject.CompareTag("redStone") || collision.gameObject.CompareTag("blueStone") || collision.gameObject.CompareTag("decideStone"))
         {
             float impactSpeed = collision.relativeVelocity.magnitude;
@@ -506,6 +541,8 @@ public class Stone : MonoBehaviour
     #region 컨트롤러 진동 제어
     private Gamepad GetMyGamepad()
     {
+        if (isAI) return null;
+
         int playerIndex = (myTeam == Team.BlueStone) ? 0 : 1;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);
@@ -780,4 +817,54 @@ public class Stone : MonoBehaviour
             aimLineRenderer.enabled = false;
         }
     }
+
+    #region 혼자 하기(AI)용
+    public bool IsReadyState => currentState == StoneState.Ready;
+    public bool IsChargingState => currentState == StoneState.Charging;
+    public bool HasArrow => arrowTransform != null;
+    public float CurrentAngle => currentAngle;
+    public float MaxAngle => maxAngle;
+    public float CurrentForceRatio => currentForceRatio;
+
+    public bool IsMyTurnNow()
+    {
+        if (Archering_TurnManager.Instance == null) return false;
+        return myTeam == Team.RedStone
+            ? Archering_TurnManager.Instance.gameTurn == Archering_TurnManager.GameTurn.RedTurn
+            : Archering_TurnManager.Instance.gameTurn == Archering_TurnManager.GameTurn.BlueTurn;
+    }
+
+    // 화살표 각도 angle일 때 실제로 향하게 될 월드 방향 (좌우 부호를 몰라도 계산 가능)
+    public Vector3 AngleToDirection(float angle)
+    {
+        Quaternion parentRot = (arrowTransform != null && arrowTransform.parent != null)
+            ? arrowTransform.parent.rotation : Quaternion.identity;
+        Vector3 d = parentRot * Quaternion.Euler(90f, 0f, angle) * Vector3.up;
+        d.y = 0f;
+        return d.normalized;
+    }
+
+    private bool ConsumeAIPress()
+    {
+        if (!aiPressRequest) return false;
+        aiPressRequest = false;
+        return true;
+    }
+
+    // 멈춘 거리를 기록 (최근 8개만 유지)
+    private void LearnThrowDistance()
+    {
+        if (hitOtherStone || firedRatio < 0.15f) return;
+
+        Vector3 d = transform.position - fireStartPos;
+        d.y = 0f;
+        float dist = d.magnitude;
+        if (dist < 0.5f) return;
+
+        throwSamples.Add(new Vector2(firedRatio, dist));
+        if (throwSamples.Count > maxThrowSamples) throwSamples.RemoveAt(0);
+
+        Debug.Log($"[Archering] 던진 기록: 힘 {firedRatio:F2} -> 거리 {dist:F1} (기록 {throwSamples.Count}개)");
+    }
+    #endregion
 }

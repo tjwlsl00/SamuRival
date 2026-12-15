@@ -85,6 +85,10 @@ public class SnowEscape_GameManager : MonoBehaviour
 
     private void GameEnd()
     {
+        isPaused = false;
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+
         CheckWinner();
     }
 
@@ -108,7 +112,10 @@ public class SnowEscape_GameManager : MonoBehaviour
         // 데코 오브젝트 삭제
         Destroy(decoObj);
 
-        // 게임 상태 업데이트
+        // 삭제 프레임 + 물리 스텝 한 번 지난 뒤에 시작
+        yield return null;
+        yield return new WaitForFixedUpdate();
+
         gameDirection = GameDirection.Start;
     }
 

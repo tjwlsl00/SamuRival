@@ -48,8 +48,23 @@ public class SnowEscape_Player : MonoBehaviour
     private int lastTriggerFrame = -1;
 
     // 외부(애니메이션, UI)에서 읽는 입력 상태
-    public bool IsDashInputHeld { get { PollTrigger(); return Input.GetKey(dashKey) || rtHeld; } }
+    public bool IsDashInputHeld
+    {
+        get
+        {
+            if (isAI) return aiDash;
+            PollTrigger();
+            return Input.GetKey(dashKey) || rtHeld;
+        }
+    }
     public float SteerInput => moveInput.x; // -1 왼쪽, 0 직진, 1 오른쪽
+
+    [Header("지면 / 경사")]
+    [SerializeField] LayerMask groundLayer;
+    [SerializeField] float groundCheckDistance = 1.2f;
+    [SerializeField] float groundStickSpeed = 2f;
+    private bool isGrounded;
+    private Vector3 groundNormal = Vector3.up;
 
     [Header("움직임 변수")]
     [SerializeField] float moveSpeed;
@@ -74,6 +89,11 @@ public class SnowEscape_Player : MonoBehaviour
     [Header("효과 관련")]
     public SkinnedMeshRenderer characterRenderer;
     [SerializeField] ParticleSystem stunStar;
+
+    // 혼자 하기(AI 대전)
+    [HideInInspector] public bool isAI = false;
+    [HideInInspector] public float aiSteer = 0f;   // AI의 조향 입력 (-1, 0, 1)
+    [HideInInspector] public bool aiDash = false;  // AI의 대쉬 키 입력
 
     // 스크립트 참조 
     private SnowEscape_PlayerUI snowEscape_PlayerUI;
@@ -115,6 +135,18 @@ public class SnowEscape_Player : MonoBehaviour
     {
         // RT 휴식 값 기록 (시작 시 트리거를 누르지 않은 상태 기준)
         triggerRest = Input.GetAxisRaw(padTriggerAxis);
+
+        // 혼자 하기: 내 진영이 AI인지 확인
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        if (dm != null && dm.isSinglePlay)
+        {
+            MenuSide side = (currentTeamSide == TeamSide.Red) ? MenuSide.Red : MenuSide.Blue;
+            if (dm.IsAI(side))
+            {
+                isAI = true;
+                gameObject.AddComponent<SnowEscape_AI>().Init(this);
+            }
+        }
     }
 
     // RT 눌림 상태 갱신 (프레임당 한 번, 어느 스크립트가 먼저 불러도 결과 동일)
@@ -132,42 +164,36 @@ public class SnowEscape_Player : MonoBehaviour
 
     void Update()
     {
-        if (SnowEscape_GameManager.Instance.gameDirection == SnowEscape_GameManager.GameDirection.Ready || SnowEscape_GameManager.Instance.gameDirection == SnowEscape_GameManager.GameDirection.End)
+        var dir = SnowEscape_GameManager.Instance.gameDirection;
+        bool needKinematic = dir == SnowEscape_GameManager.GameDirection.Ready
+                          || dir == SnowEscape_GameManager.GameDirection.End;
+
+        if (needKinematic)
         {
-            rb.isKinematic = true;
+            if (!rb.isKinematic) rb.isKinematic = true;
             isMoving = false;
 
             StopUltRumble();
         }
         else
         {
-            rb.isKinematic = false;
+            // kinematic -> dynamic 전환 순간: 남은 속도 초기화
+            if (rb.isKinematic)
+            {
+                rb.isKinematic = false;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+                velocitySpeed = 0f;
+            }
             isMoving = true;
 
-            // -------------
-            // 방향키 입력(좌/우)
-            // -------------
             InputMove();
-
-            // 궁극기 
             Ult();
-
-            // 궁극기 진동 (작게)
             UpdateUltRumble();
 
             if (!isUlting && !isStun)
             {
-                // -------------
-                // 대쉬 
-                // -------------
-                if (IsDashInputHeld)
-                {
-                    isDashing = true;
-                }
-                else
-                {
-                    isDashing = false;
-                }
+                isDashing = IsDashInputHeld;
             }
         }
     }
@@ -175,24 +201,36 @@ public class SnowEscape_Player : MonoBehaviour
     // 물리 처리 
     void FixedUpdate()
     {
-        // y축 위치 저장
-        float fixedY = rb.position.y;
+        // Ready / End 상태(kinematic)에서는 물리 처리를 하지 않음
+        if (rb.isKinematic) return;
 
-        if (isMoving)
-        {
-            // 캐릭터 회전 처리 
-            RotationProcessing();
-
-            // 캐릭터 움직임 처리 
-            MotionProcessing();
-        }
-        else
+        if (!isMoving)
         {
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
+            return;
         }
 
-        rb.position = new Vector3(rb.position.x, fixedY, rb.position.z);
+        CheckGround();
+        RotationProcessing();
+        MotionProcessing();
+    }
+
+    private void CheckGround()
+    {
+        Vector3 origin = rb.position + Vector3.up * 0.5f;
+
+        if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit,
+            groundCheckDistance, groundLayer, QueryTriggerInteraction.Ignore))
+        {
+            isGrounded = true;
+            groundNormal = hit.normal;
+        }
+        else
+        {
+            isGrounded = false;
+            groundNormal = Vector3.up;
+        }
     }
 
     #region 키 입력 / 움직임 처리 / 회전 처리 
@@ -201,6 +239,11 @@ public class SnowEscape_Player : MonoBehaviour
     // ---------
     private void InputMove()
     {
+        if (isAI)
+        {
+            moveInput = new Vector3(aiSteer, 0f, 0f);
+            return;
+        }
         float h = Input.GetAxisRaw(horizontalAxisName);
         Vector3 keyInput = new Vector3(h, 0f, 0f).normalized;
 
@@ -218,8 +261,6 @@ public class SnowEscape_Player : MonoBehaviour
     // ---------
     private void MotionProcessing()
     {
-        // 방향, 속도 
-        Vector3 moveDirection = transform.forward;
         float currentSpeed = moveSpeed;
 
         // -------------
@@ -257,22 +298,34 @@ public class SnowEscape_Player : MonoBehaviour
             velocitySpeed = Mathf.Lerp(velocitySpeed, currentSpeed, acceleration * Time.deltaTime);
         }
 
+        // 지면 위에서는 이동 방향을 경사면에 투영
+        Vector3 moveDirection = isGrounded
+            ? Vector3.ProjectOnPlane(transform.forward, groundNormal).normalized
+            : transform.forward;
+
         Vector3 targetVelocity = moveDirection * velocitySpeed;
-        Vector3 currentVelocity = rb.linearVelocity;
 
         float currentAcc = acceleration;
+        if (isStun || isUlting) currentAcc = acceleration * 2f;
 
-        if (isStun || isUlting)
+        Vector3 v = rb.linearVelocity;
+
+        if (isGrounded)
         {
-            currentAcc = acceleration * 2f;
+            // 경사면과 평행한 성분만 가속/관성 처리
+            Vector3 along = Vector3.ProjectOnPlane(v, groundNormal);
+            along = Vector3.MoveTowards(along, targetVelocity, currentAcc * Time.fixedDeltaTime);
+
+            // 지면으로 살짝 눌러서 접지 유지 (튕김/이탈 방지)
+            rb.linearVelocity = along - groundNormal * groundStickSpeed;
         }
-
-        // 관성 
-        float smoothX = Mathf.MoveTowards(currentVelocity.x, targetVelocity.x, currentAcc * Time.fixedDeltaTime);
-        float smoothZ = Mathf.MoveTowards(currentVelocity.z, targetVelocity.z, currentAcc * Time.fixedDeltaTime);
-
-        // 이동 적용 
-        rb.linearVelocity = new Vector3(smoothX, rb.linearVelocity.y, smoothZ);
+        else
+        {
+            // 공중(접지 끊김): 기존 방식 유지, y는 중력에 맡김
+            float smoothX = Mathf.MoveTowards(v.x, targetVelocity.x, currentAcc * Time.fixedDeltaTime);
+            float smoothZ = Mathf.MoveTowards(v.z, targetVelocity.z, currentAcc * Time.fixedDeltaTime);
+            rb.linearVelocity = new Vector3(smoothX, v.y, smoothZ);
+        }
     }
     // ---------
     // 회전 처리  
@@ -310,8 +363,9 @@ public class SnowEscape_Player : MonoBehaviour
     #endregion
 
     #region 컨트롤러 진동
-    private Gamepad GetGamepad()
+    private Gamepad GetGamepad()    
     {
+        if (isAI) return null;
         int playerIndex = (currentTeamSide == TeamSide.Blue) ? 0 : 1;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);

@@ -27,6 +27,13 @@ public class TonTon_CommandManager : MonoBehaviour
     public int RedCurrentCombo = 0;
     public int maxCombo = 5;
 
+    // 혼자 하기(AI 대전): 해당 진영을 AI가 조작하는지
+    private bool isRedAI = false;
+    private bool isBlueAI = false;
+
+    // AI가 얼음 아이템 보유 한도를 알 수 있게 공개
+    public int MaxFreezeItems => maxFreezeItems;
+
     [Header("얼음 아이템 (5콤보마다 1개 획득, 원하는 때 사용)")]
     // 한 번에 가지고 있을 수 있는 최대 개수
     [SerializeField] int maxFreezeItems = 3;
@@ -95,6 +102,20 @@ public class TonTon_CommandManager : MonoBehaviour
     {
         GenerateInitialCommands(TonTon_TeamSide.Red);
         GenerateInitialCommands(TonTon_TeamSide.Blue);
+
+        // 혼자 하기: AI 진영 설정
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        if (dm != null && dm.isSinglePlay)
+        {
+            isRedAI = dm.IsAI(MenuSide.Red);
+            isBlueAI = dm.IsAI(MenuSide.Blue);
+
+            tonton_Red.isAI = isRedAI;
+            tonton_Blue.isAI = isBlueAI;
+
+            if (isRedAI) gameObject.AddComponent<TonTon_AI>().Init(0);
+            else if (isBlueAI) gameObject.AddComponent<TonTon_AI>().Init(1);
+        }
 
         // RT 휴식 값 기록 (시작 시 트리거를 누르지 않은 상태 기준)
         triggerRest[0] = Input.GetAxisRaw(padTriggerAxis[0]);
@@ -248,7 +269,7 @@ public class TonTon_CommandManager : MonoBehaviour
     // 레드(언 상태가 아닐때만)
     void HandleRedInput()
     {
-        if (tonTon_UIManager.isRedFrost) return;
+        if (tonTon_UIManager.isRedFrost || isRedAI) return;
 
         if (Input.GetKeyDown(KeyCode.UpArrow) || PadDown(0, CommandType.Up))
         {
@@ -271,7 +292,7 @@ public class TonTon_CommandManager : MonoBehaviour
     // 블루
     void HandleBlueInput()
     {
-        if (tonTon_UIManager.isBlueFrost) return;
+        if (tonTon_UIManager.isBlueFrost || isBlueAI) return;
 
         if (Input.GetKeyDown(KeyCode.W) || PadDown(1, CommandType.Up))
         {
@@ -295,8 +316,8 @@ public class TonTon_CommandManager : MonoBehaviour
     // 키보드: 레드 RCtrl / 블루 LCtrl, 컨트롤러: 각자 RT
     void HandleItemInput()
     {
-        bool redUse = Input.GetKeyDown(KeyCode.RightControl) || RtDown(0);
-        bool blueUse = Input.GetKeyDown(KeyCode.LeftControl) || RtDown(1);
+        bool redUse = !isRedAI && (Input.GetKeyDown(KeyCode.RightControl) || RtDown(0));
+        bool blueUse = !isBlueAI && (Input.GetKeyDown(KeyCode.LeftControl) || RtDown(1));
 
         // 같은 프레임에 둘이 동시에 눌러도 한쪽이 항상 먼저 처리되지 않도록 순서를 무작위로 함
         if (Random.value < 0.5f)
@@ -375,6 +396,38 @@ public class TonTon_CommandManager : MonoBehaviour
         }
 
         UpdateCommandUI(side);
+    }
+    #endregion
+
+    #region 혼자 하기(AI)용
+    // 해당 팀이 지금 눌러야 할 커맨드
+    public CommandType GetNextCommand(int team)
+    {
+        return team == 0 ? redLine[redIndex] : blueLine[blueIndex];
+    }
+
+    // 해당 팀의 현재 커맨드 위치 (한 줄 완성/틀림 직후에는 0)
+    public int GetCommandIndex(int team)
+    {
+        return team == 0 ? redIndex : blueIndex;
+    }
+
+    // 키 입력 없이 커맨드 입력 (사람 입력과 같은 CheckCommand 경로를 탐)
+    public void AIInput(int team, CommandType input)
+    {
+        if (TonTon_GameManager.Instance.isPaused) return;
+        if (TonTon_GameManager.Instance.tonton_GameDirection == TonTon_GameManager.TonTon_GameDirection.End) return;
+
+        if (team == 0)
+        {
+            if (tonTon_UIManager.isRedFrost) return;
+            CheckCommand(tonton_Red, input);
+        }
+        else
+        {
+            if (tonTon_UIManager.isBlueFrost) return;
+            CheckCommand(tonton_Blue, input);
+        }
     }
     #endregion
 

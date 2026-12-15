@@ -6374,7 +6374,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60.000004
+  field of view: 40
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -6400,8 +6400,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 736076918}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 1061, y: 1566.333, z: 1418}
+  m_LocalRotation: {x: -0.025101367, y: -0.70666116, z: -0.025101382, w: 0.70666116}
+  m_LocalPosition: {x: 1918.5, y: 1361.9331, z: 1419.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -19179,6 +19179,11 @@ MonoBehaviour:
   crashRumbleDuration: 0.4
   ultRumbleLow: 0.12
   ultRumbleHigh: 0.04
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 16384
+  groundCheckDistance: 1.2
+  groundStickSpeed: 2
   moveSpeed: 50
   stunSpeed: 35
   dashSpeed: 70
@@ -19219,9 +19224,9 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
-  m_Interpolate: 0
-  m_Constraints: 116
-  m_CollisionDetection: 0
+  m_Interpolate: 1
+  m_Constraints: 80
+  m_CollisionDetection: 1
 --- !u!4 &1097479767 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2258100166189598859, guid: 48c5535558b465d479f9379a61704e1e, type: 3}
@@ -26365,6 +26370,11 @@ MonoBehaviour:
   crashRumbleDuration: 0.4
   ultRumbleLow: 0.12
   ultRumbleHigh: 0.04
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 16384
+  groundCheckDistance: 1.2
+  groundStickSpeed: 2
   moveSpeed: 50
   stunSpeed: 35
   dashSpeed: 70
@@ -26405,9 +26415,9 @@ Rigidbody:
   m_ImplicitTensor: 1
   m_UseGravity: 1
   m_IsKinematic: 0
-  m_Interpolate: 0
-  m_Constraints: 116
-  m_CollisionDetection: 0
+  m_Interpolate: 1
+  m_Constraints: 80
+  m_CollisionDetection: 1
 --- !u!136 &1989168963
 CapsuleCollider:
   m_ObjectHideFlags: 0

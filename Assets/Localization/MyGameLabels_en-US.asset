@@ -691,6 +691,26 @@ MonoBehaviour:
     m_Localized: Right
     m_Metadata:
       m_Items: []
+  - m_Id: 28642606359052288
+    m_Localized: Select a character to play
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28644882779799552
+    m_Localized: After selection, random mode starts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28654806582755328
+    m_Localized: Single match
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28654962380177408
+    m_Localized: Bo5
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28655194451017728
+    m_Localized: Cooperative Puzzle
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

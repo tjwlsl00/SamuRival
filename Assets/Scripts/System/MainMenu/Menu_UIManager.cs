@@ -67,6 +67,15 @@ public class Menu_UIManager : MonoBehaviour
     private float padInputCooldown = 0.25f;
     private float lastPadInputTime = 0f;
 
+    [Header("혼자 하기 - 캐릭터 선택")]
+    [SerializeField] GameObject charSelectPanel;
+    [SerializeField] Button[] charButtons;   // 화면에 보이는 왼쪽->오른쪽 순서로 연결
+    [SerializeField] MenuSide[] charSides = { MenuSide.Red, MenuSide.Blue }; // charButtons와 같은 순서
+    private int currentCharIndex = 0;
+    public bool isCharSelectOpened = false;
+    private float lastCharPadInputTime = 0f;
+    private bool isCharBackLTTriggered = false;
+
     void Awake()
     {
         menu_SceneManager = GetComponent<Menu_SceneManager>();
@@ -98,6 +107,8 @@ public class Menu_UIManager : MonoBehaviour
     #region 초기 UI 세팅
     private void InitalUISetting()
     {
+        if (charSelectPanel != null) charSelectPanel.SetActive(false);
+
         // 각 플레이어 레디 아이콘 비활성화 
         RedReady.gameObject.SetActive(false);
         BlueReady.gameObject.SetActive(false);
@@ -624,6 +635,155 @@ public class Menu_UIManager : MonoBehaviour
         }
     }
     #endregion
+
+    #region 혼자 하기 - 캐릭터 선택
+    public void OpenCharacterSelect()
+    {
+        Debug.Log("혼자 하기 선택 -> 캐릭터 선택 패널 오픈");
+
+        isCharSelectOpened = true;
+        charSelectPanel.SetActive(true);
+
+        if (MouseEvent.Instance != null) MouseEvent.Instance.HideCursor();
+
+        SelectedCharEffect(0);
+        menu_SoundManager.PlayBtnClip();
+    }
+
+    private void CloseCharacterSelect()
+    {
+        isCharSelectOpened = false;
+        charSelectPanel.SetActive(false);
+    }
+
+    public void InputToSelectCharacter()
+    {
+        bool isConsoleMode = (Global_Master.Instance != null && Global_Master.Instance.currentControlMode == ControlMode.Console);
+        bool leftInput = false, rightInput = false, submitInput = false, backInput = false;
+
+        if (isConsoleMode)
+        {
+            float blueH = Input.GetAxisRaw("Horizontal_Blue_Pad");
+            float redH = Input.GetAxisRaw("Horizontal_Red_Pad");
+
+            if (Time.time - lastCharPadInputTime >= padInputCooldown)
+            {
+                if (blueH < -0.5f || redH < -0.5f) { leftInput = true; lastCharPadInputTime = Time.time; }
+                else if (blueH > 0.5f || redH > 0.5f) { rightInput = true; lastCharPadInputTime = Time.time; }
+            }
+            if (Mathf.Abs(blueH) < 0.2f && Mathf.Abs(redH) < 0.2f) lastCharPadInputTime = 0f;
+
+            if (Global_Master.Instance != null)
+            {
+                submitInput = Global_Master.Instance.GetPadXButtonDown(0) || Global_Master.Instance.GetPadXButtonDown(1);
+            }
+
+            // LT로 뒤로 가기 (한 번만 인식)
+            float blueLT = Input.GetAxisRaw("LT_Blue_Pad");
+            float redLT = Input.GetAxisRaw("LT_Red_Pad");
+            if ((blueLT > 0.5f || redLT > 0.5f) && !isCharBackLTTriggered)
+            {
+                isCharBackLTTriggered = true;
+                backInput = true;
+            }
+            else if (blueLT <= 0.1f && redLT <= 0.1f)
+            {
+                isCharBackLTTriggered = false;
+            }
+        }
+        else
+        {
+            leftInput = Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A);
+            rightInput = Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D);
+            submitInput = Input.GetKeyDown(KeyCode.Return);
+            backInput = Input.GetKeyDown(KeyCode.Escape);
+        }
+
+        // 뒤로 가기 -> 레디 대기 화면으로
+        if (backInput)
+        {
+            DeselectAllCharButtons();
+            CloseCharacterSelect();
+            menu_SoundManager.PlayBtnClip();
+            return;
+        }
+
+        if (leftInput)
+        {
+            int next = currentCharIndex - 1;
+            if (next < 0) next = charButtons.Length - 1;
+            SelectedCharEffect(next);
+            menu_SoundManager.PlayBtnClip();
+        }
+        if (rightInput)
+        {
+            int next = currentCharIndex + 1;
+            if (next >= charButtons.Length) next = 0;
+            SelectedCharEffect(next);
+            menu_SoundManager.PlayBtnClip();
+        }
+
+        // 확정 -> 혼자 하기 시작
+        if (submitInput)
+        {
+            MenuSide chosen = charSides[currentCharIndex];
+            Debug.Log("캐릭터 선택: " + chosen);
+
+            DeselectAllCharButtons();
+            CloseCharacterSelect();
+            menu_SoundManager.PlayBtnClip();
+
+            menu_SceneManager.StartSinglePlay(chosen);
+        }
+    }
+
+    private void SelectedCharEffect(int selectedIndex)
+    {
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+        {
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        currentCharIndex = Mathf.Clamp(selectedIndex, 0, charButtons.Length - 1);
+
+        for (int i = 0; i < charButtons.Length; i++)
+        {
+            if (charButtons[i] == null) continue;
+            bool isSelected = (i == currentCharIndex);
+
+            CanvasGroup cg = charButtons[i].GetComponent<CanvasGroup>();
+            if (cg == null) cg = charButtons[i].gameObject.AddComponent<CanvasGroup>();
+            cg.DOKill();
+            cg.DOFade(isSelected ? 1f : 0.5f, 0.2f);
+
+            RectTransform rt = charButtons[i].GetComponent<RectTransform>();
+            if (rt != null)
+            {
+                rt.DOKill();
+                rt.DOScale(isSelected ? 1.2f : 1f, 0.2f).SetEase(Ease.OutBack);
+            }
+
+            if (isSelected) charButtons[i].Select();
+        }
+    }
+
+    private void DeselectAllCharButtons()
+    {
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+        {
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        }
+        for (int i = 0; i < charButtons.Length; i++)
+        {
+            if (charButtons[i] == null) continue;
+            CanvasGroup cg = charButtons[i].GetComponent<CanvasGroup>();
+            if (cg != null) { cg.DOKill(); cg.alpha = 1f; }
+            RectTransform rt = charButtons[i].GetComponent<RectTransform>();
+            if (rt != null) { rt.DOKill(); rt.localScale = Vector3.one; }
+        }
+    }
+    #endregion
+
     // 페이드 아웃 효과
     public IEnumerator FadeOutAndStart(bool isMod, float waitTime, int index)
     {

@@ -26,6 +26,9 @@ public class Player : MonoBehaviour
     [Header("변수 참조")]
     public int sideAngle;
 
+    // 혼자 하기(AI 대전): 이 플레이어를 AI가 조작하는지
+    [HideInInspector] public bool isAI = false;
+
     [Header("컨트롤러 설정")]
     [SerializeField] float stickThreshold = 0.5f;
     [SerializeField] float triggerThreshold = 0.5f;
@@ -83,6 +86,18 @@ public class Player : MonoBehaviour
     void Start()
     {
         MappingInputKey();
+
+        // 혼자 하기: 이 진영이 AI면 AI 컨트롤러를 붙임
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        if (dm != null)
+        {
+            MenuSide mySide = (teamSide == TeamSide.Red) ? MenuSide.Red : MenuSide.Blue;
+            if (dm.IsAI(mySide))
+            {
+                isAI = true;
+                gameObject.AddComponent<YukiHoi_AI>();
+            }
+        }
 
         // 코인(선공 결정) 화면에서는 캐릭터를 숨김 -> 카메라 전환과 함께 TurnManager가 보이게 함
         SetVisible(false);
@@ -175,6 +190,9 @@ public class Player : MonoBehaviour
         // 패드 상태는 항상 갱신(Ready 아닐 때도) -> 스틱 누른 채 진입해도 오판 방지
         RefreshPad();
 
+        // AI 진영은 사람 키 입력을 받지 않음
+        if (isAI) return;
+
         // 게임 일시정지
         if (GameManager.Instance.isPaused) return;
 
@@ -212,6 +230,16 @@ public class Player : MonoBehaviour
         // 앵글 저장 
         sideAngle = directionValue;
     }
+
+    // 혼자 하기(AI)용: 키 입력 없이 방향 선택
+    public void AISelectOption(int directionValue)
+    {
+        if (!isAI) return;
+        if (teamSide == TeamSide.Red && TurnManager.Instance.isRedReady) return;
+        if (teamSide == TeamSide.Blue && TurnManager.Instance.isBlueReady) return;
+
+        HandleInput(directionValue);
+    }
     #endregion
 
     #region 컨트롤러 진동
@@ -236,6 +264,8 @@ public class Player : MonoBehaviour
 
     private void StartRumble(float low, float high, float duration)
     {
+        if (isAI) return;
+
         if (rumbleRoutine != null) StopCoroutine(rumbleRoutine);
         rumbleRoutine = StartCoroutine(RumbleRoutine(low, high, duration));
     }

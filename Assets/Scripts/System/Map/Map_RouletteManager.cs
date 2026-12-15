@@ -24,7 +24,19 @@ public class Map_RouletteManager : MonoBehaviour
     {
         if (mapPool.Count > 0)
         {
-            int randomIndex = Random.Range(0, mapPool.Count);
+            int randomIndex;
+
+            if (Global_DirectionManager.Instance != null && Global_DirectionManager.Instance.isSinglePlay)
+            {
+                // 혼자 하기: YukiHoi(0) -> TonTon(1) -> Archering(2) -> IceSumo(3) -> SnowEscape(4) 순서 고정
+                mapPool.Sort();
+                randomIndex = 0;
+            }
+            else
+            {
+                randomIndex = Random.Range(0, mapPool.Count);
+            }
+
             int selectedMap = mapPool[randomIndex];
 
             // 맵 중복 방지

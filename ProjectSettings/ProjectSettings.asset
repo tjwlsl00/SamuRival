@@ -844,23 +844,25 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
-    Android: DOTWEEN
-    EmbeddedLinux: DOTWEEN
-    GameCoreScarlett: DOTWEEN
-    GameCoreXboxOne: DOTWEEN
-    LinuxHeadlessSimulation: DOTWEEN
-    Nintendo Switch: DOTWEEN
-    PS4: DOTWEEN
-    PS5: DOTWEEN
-    QNX: DOTWEEN
+    Android: DOTWEEN;DOTWEENPRO
+    EmbeddedLinux: DOTWEEN;DOTWEENPRO
+    GameCoreScarlett: DOTWEEN;DOTWEENPRO
+    GameCoreXboxOne: DOTWEEN;DOTWEENPRO
+    Kepler: DOTWEEN;DOTWEENPRO
+    LinuxHeadlessSimulation: DOTWEEN;DOTWEENPRO
+    Nintendo Switch: DOTWEEN;DOTWEENPRO
+    Nintendo Switch 2: DOTWEEN;DOTWEENPRO
+    PS4: DOTWEEN;DOTWEENPRO
+    PS5: DOTWEEN;DOTWEENPRO
+    QNX: DOTWEEN;DOTWEENPRO
     ReservedCFE: DOTWEEN
-    Standalone: DOTWEEN
-    VisionOS: DOTWEEN
-    WebGL: DOTWEEN
-    Windows Store Apps: DOTWEEN
-    XboxOne: DOTWEEN
-    iPhone: DOTWEEN
-    tvOS: DOTWEEN
+    Standalone: DOTWEEN;DOTWEENPRO
+    VisionOS: DOTWEEN;DOTWEENPRO
+    WebGL: DOTWEEN;DOTWEENPRO
+    Windows Store Apps: DOTWEEN;DOTWEENPRO
+    XboxOne: DOTWEEN;DOTWEENPRO
+    iPhone: DOTWEEN;DOTWEENPRO
+    tvOS: DOTWEEN;DOTWEENPRO
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
@@ -959,7 +961,7 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 2
   windowsGamepadBackendHint: 0
-  cloudProjectId: d5f16798-4351-4a31-9df4-5bbbe7931b63
+  cloudProjectId: 
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: snow 2025-12-18_10-11-48

@@ -47,7 +47,7 @@ public class Score_SceneManager : MonoBehaviour
 
         // 맵 로드 데이터 설정 
         Map_RouletteManager.mapPool.Clear();
-        Map_RouletteManager.mapPool.AddRange(new int[] { 0, 1, 2, 3 });
+        Map_RouletteManager.mapPool.AddRange(new int[] { 0, 1, 2, 3, 4 });
 
         SceneManager.LoadScene("MainMenuScene");
     }

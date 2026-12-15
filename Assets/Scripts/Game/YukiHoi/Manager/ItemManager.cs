@@ -62,7 +62,7 @@ public class ItemManager : MonoBehaviour
     void Update()
     {
         // 게임 일시정지
-        if(GameManager.Instance.isPaused) return;
+        if (GameManager.Instance.isPaused) return;
 
         if (GameManager.Instance.currentDirection == GameManager.GameDirection.Ready)
         {
@@ -74,7 +74,7 @@ public class ItemManager : MonoBehaviour
     #region 아이템 소켓 토글
     void ToggleItemSocket()
     {
-        if (!TurnManager.Instance.isRedReady)
+        if (!TurnManager.Instance.isRedReady && !red.isAI)
         {
             if (red.InputDown(KeyCode.RightControl, PadButton.ItemToggle))
             {
@@ -93,7 +93,7 @@ public class ItemManager : MonoBehaviour
             }
         }
 
-        if (!TurnManager.Instance.isBlueReady)
+        if (!TurnManager.Instance.isBlueReady && !blue.isAI)
         {
             if (blue.InputDown(KeyCode.LeftControl, PadButton.ItemToggle))
             {
@@ -385,6 +385,128 @@ public class ItemManager : MonoBehaviour
     void CloseItemPanel(int playerIndex)
     {
         StartCoroutine(ClosePanelAfterFrame(playerIndex));
+    }
+
+    // AI 전용 아이템 사용
+    // playerNum: 0 = Red, 1 = Blue / itemNo: 1 = 2배 데미지, 2 = 힌트, 3 = 반사, 4 = 턴 변경
+    public bool AIUseItem(int playerNum, int itemNo)
+    {
+        if (GameManager.Instance.currentDirection != GameManager.GameDirection.Ready) return false;
+
+        bool isRed = (playerNum == 0);
+
+        // 이번 턴에 이미 아이템을 골랐으면 불가
+        if (isRed ? RedSelected : BlueSelected) return false;
+
+        Player player = isRed ? red : blue;
+        PlayerState state = isRed ? redState : blueState;
+        bool isAttack = player.currentPlayerDirection == Player.PlayerDirection.Attack;
+
+        switch (itemNo)
+        {
+            // 1번: 공격 턴, 2배 데미지
+            case 1:
+                {
+                    if (!isAttack) return false;
+                    if (isRed ? RedUseItem1 : BlueUseItem1) return false;
+
+                    state.Item1Effect = true;
+
+                    if (isRed)
+                    {
+                        RedSelected = true;
+                        RedUseItem1 = true;
+                        UIManager.Instance.UpdateRedItemImage(0);
+                        redSnowballSocket.ToggleSocketParticle();
+                    }
+                    else
+                    {
+                        BlueSelected = true;
+                        BlueUseItem1 = true;
+                        UIManager.Instance.UpdateBlueItemImage(0);
+                        blueSnowballSocket.ToggleSocketParticle();
+                    }
+                    return true;
+                }
+
+            // 2번: 공격 턴, 힌트 (상대가 이미 방향을 선택했을 때만 가능)
+            case 2:
+                {
+                    if (!isAttack) return false;
+                    if (isRed ? RedUseItem2 : BlueUseItem2) return false;
+                    if (!(isRed ? TurnManager.Instance.isBlueReady : TurnManager.Instance.isRedReady)) return false;
+
+                    state.Item2Effect = true;
+
+                    if (isRed)
+                    {
+                        RedSelected = true;
+                        RedUseItem2 = true;
+                        UIManager.Instance.UpdateRedItemImage(1);
+                        UIManager.Instance.VisibleHintPanel(0, TurnManager.Instance.BlueSelectedOption);
+                    }
+                    else
+                    {
+                        BlueSelected = true;
+                        BlueUseItem2 = true;
+                        UIManager.Instance.UpdateBlueItemImage(1);
+                        UIManager.Instance.VisibleHintPanel(1, TurnManager.Instance.RedSelectedOption);
+                    }
+                    return true;
+                }
+
+            // 3번: 방어 턴, 반사(스노우맨 머리)
+            case 3:
+                {
+                    if (isAttack) return false;
+                    if (isRed ? RedUseItem3 : BlueUseItem3) return false;
+
+                    state.Item3Effect = true;
+
+                    if (isRed)
+                    {
+                        RedSelected = true;
+                        RedUseItem3 = true;
+                        redSMHead.ToggleSnowHead();
+                        redAudio.PlayWearSnowHead();
+                        UIManager.Instance.UpdateRedItemImage(2);
+                    }
+                    else
+                    {
+                        BlueSelected = true;
+                        BlueUseItem3 = true;
+                        blueSMHead.ToggleSnowHead();
+                        blueAudio.PlayWearSnowHead();
+                        UIManager.Instance.UpdateBlueItemImage(2);
+                    }
+                    return true;
+                }
+
+            // 4번: 방어 턴, 턴 변경
+            case 4:
+                {
+                    if (isAttack) return false;
+                    if (isRed ? RedUseItem4 : BlueUseItem4) return false;
+
+                    if (isRed)
+                    {
+                        RedSelected = true;
+                        RedUseItem4 = true;
+                        UIManager.Instance.UpdateRedItemImage(3);
+                    }
+                    else
+                    {
+                        BlueSelected = true;
+                        BlueUseItem4 = true;
+                        UIManager.Instance.UpdateBlueItemImage(3);
+                    }
+
+                    StartCoroutine(TurnManager.Instance.ResetTurn(true, false));
+                    return true;
+                }
+        }
+
+        return false;
     }
     #endregion
 

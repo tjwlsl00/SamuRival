@@ -71,6 +71,10 @@ public class IceSumo_Player : MonoBehaviour
     public bool isFalling = false;
     private float finalChargeRatio = 0f;
 
+    // 혼자 하기(AI 대전)
+    [HideInInspector] public bool isAI = false;
+    [HideInInspector] public Vector3 aiMoveInput = Vector3.zero; // AI가 넣는 이동 입력
+
     [Header("넉백 관련")]
     [SerializeField] private AnimationCurve knockBackCurve = AnimationCurve.EaseInOut(0, 0, 1, 1);
 
@@ -106,6 +110,18 @@ public class IceSumo_Player : MonoBehaviour
     {
         // RT 휴식 값 기록 (시작 시 트리거를 누르지 않은 상태 기준)
         triggerRest = Input.GetAxisRaw(padTriggerAxis);
+
+        // 혼자 하기: 내 진영이 AI인지 확인
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        if (dm != null && dm.isSinglePlay)
+        {
+            MenuSide side = (currentTeamSide == TeamSide.Red) ? MenuSide.Red : MenuSide.Blue;
+            if (dm.IsAI(side))
+            {
+                isAI = true;
+                gameObject.AddComponent<IceSumo_AI>().Init(this);
+            }
+        }
     }
 
     // RT 눌림/뗌 상태 갱신 (대쉬 중, 일시정지 중에도 계속 갱신해서 상태가 어긋나지 않게 함)
@@ -281,6 +297,8 @@ public class IceSumo_Player : MonoBehaviour
     #region 컨트롤러 진동
     private Gamepad GetGamepad()
     {
+        if (isAI) return null;
+
         int playerIndex = (currentTeamSide == TeamSide.Blue) ? 0 : 1;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);
@@ -355,6 +373,12 @@ public class IceSumo_Player : MonoBehaviour
     #region 이동
     private void InputMove()
     {
+        if (isAI)
+        {
+            moveInput = aiMoveInput;
+            return;
+        }
+
         // 움직임
         float h = Input.GetAxisRaw(horizontalAxisName);
         float v = Input.GetAxisRaw(verticalAxisName);
@@ -386,6 +410,8 @@ public class IceSumo_Player : MonoBehaviour
     // 키 입력 
     private void InputDashKey()
     {
+        if (isAI) return; // AI는 아래 AI 전용 함수로 조작
+
         if (Input.GetKeyDown(chargeKey) || rtDown)
         {
             isCharging = true;
@@ -394,17 +420,23 @@ public class IceSumo_Player : MonoBehaviour
 
         if ((Input.GetKeyUp(chargeKey) || rtUp) && isCharging)
         {
-            // 최종 차지 비율 계산
-            finalChargeRatio = Mathf.Max(currentChargeTime / maxChargeTime, 0.1f);
-
-            isCharging = false;
-            currentChargeTime = 0f;
-
-            StartCoroutine(DashRoutine());
-
-            // 사운드 효과
-            iceSumo_PlayerSoundManager.PlayDashClip();
+            ReleaseCharge();
         }
+    }
+
+    // 차징을 놓고 돌진 시작 (사람/AI 공용)
+    private void ReleaseCharge()
+    {
+        // 최종 차지 비율 계산
+        finalChargeRatio = Mathf.Max(currentChargeTime / maxChargeTime, 0.1f);
+
+        isCharging = false;
+        currentChargeTime = 0f;
+
+        StartCoroutine(DashRoutine());
+
+        // 사운드 효과
+        iceSumo_PlayerSoundManager.PlayDashClip();
     }
 
     IEnumerator DashRoutine()
@@ -434,6 +466,28 @@ public class IceSumo_Player : MonoBehaviour
         }
 
         isDashing = false;
+    }
+    #endregion
+
+    #region 혼자 하기(AI)용
+    public void AIStartCharge()
+    {
+        if (!isAI || isCharging || isDashing || isFalling) return;
+        isCharging = true;
+        currentChargeTime = 0f;
+    }
+
+    public void AIReleaseCharge()
+    {
+        if (!isAI || !isCharging) return;
+        ReleaseCharge();
+    }
+
+    public void AICancelCharge()
+    {
+        if (!isAI) return;
+        isCharging = false;
+        currentChargeTime = 0f;
     }
     #endregion
 

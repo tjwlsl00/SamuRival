@@ -27,6 +27,24 @@ public class SyncIce_UIManager : MonoBehaviour
     public GameObject p2Panel;
     [Range(0f, 1f)] public float inactiveAlpha = 0.35f;
 
+    [Header("캐릭터 표정 스프라이트 (디폴트 / 성공 / 실패 / 충돌)")]
+    public Image p1PortraitImage;
+    public Image p2PortraitImage;
+
+    public Sprite p1DefaultSprite;
+    public Sprite p1SuccessSprite;
+    public Sprite p1FailSprite;
+    public Sprite p1ConflictSprite;
+
+    public Sprite p2DefaultSprite;
+    public Sprite p2SuccessSprite;
+    public Sprite p2FailSprite;
+    public Sprite p2ConflictSprite;
+
+    private Coroutine p1ExprCoroutine;
+    private Coroutine p2ExprCoroutine;
+    private bool isConflictExprActive = false;
+
     [Header("UI 안내 & 결과 텍스트 (TMP)")]
     public TextMeshProUGUI p1LeftText;
     public TextMeshProUGUI p1RightText;
@@ -52,9 +70,6 @@ public class SyncIce_UIManager : MonoBehaviour
     [Header("스페이스바 UI 강조 연출")]
     public RectTransform spaceKeyUI;
 
-    private Vector3 timerBaseScale = Vector3.one;
-    private Color timerBaseColor = Color.white;
-
     private bool isResultDisplayed = false;
     private bool lastIsClear = false;
     private int lastFinalPercent = 0;
@@ -65,6 +80,10 @@ public class SyncIce_UIManager : MonoBehaviour
 
     private bool isUrgentLoopStarted = false;
     private float scoreTickTimer = 0f;
+
+    private Image[,] leftBlueprintCells;
+    private Image[,] rightBlueprintCells;
+    private int cachedGridSize;
 
     void Awake()
     {
@@ -89,12 +108,8 @@ public class SyncIce_UIManager : MonoBehaviour
 
     void Start()
     {
-        if (remainingTimeText != null)
-        {
-            timerBaseScale = remainingTimeText.transform.localScale;
-            timerBaseColor = remainingTimeText.color;
-        }
-
+        if (p1PortraitImage != null && p1DefaultSprite != null) p1PortraitImage.sprite = p1DefaultSprite;
+        if (p2PortraitImage != null && p2DefaultSprite != null) p2PortraitImage.sprite = p2DefaultSprite;
         if (doingGameUI != null) doingGameUI.SetActive(true);
         if (endGameUI != null) endGameUI.SetActive(false);
         if (menuPanel != null) menuPanel.SetActive(false);
@@ -128,13 +143,14 @@ public class SyncIce_UIManager : MonoBehaviour
 
     public void DrawAllBlueprints(int[,] targetBlueprint, int gridSize)
     {
+        cachedGridSize = gridSize;
         DrawBlueprintToBox(leftBlueprintBox, targetBlueprint, gridSize);
         DrawBlueprintToBox(rightBlueprintBox, targetBlueprint, gridSize);
     }
 
-    void DrawBlueprintToBox(RectTransform targetBox, int[,] targetBlueprint, int gridSize)
+    Image[,] DrawBlueprintToBox(RectTransform targetBox, int[,] targetBlueprint, int gridSize)
     {
-        if (targetBox == null || blueprintCellPrefab == null) return;
+        if (targetBox == null || blueprintCellPrefab == null) return null;
 
         foreach (Transform child in targetBox) Destroy(child.gameObject);
 
@@ -159,12 +175,16 @@ public class SyncIce_UIManager : MonoBehaviour
         Image boxBg = targetBox.GetComponent<Image>();
         if (boxBg != null) boxBg.color = new Color(0.09f, 0.11f, 0.15f, 1f);
 
+        Image[,] cells = new Image[gridSize, gridSize];
+
         for (int y = gridSize - 1; y >= 0; y--)
         {
             for (int x = 0; x < gridSize; x++)
             {
                 GameObject cell = Instantiate(blueprintCellPrefab, targetBox);
                 Image img = cell.GetComponent<Image>();
+                cells[x, y] = img;
+
                 if (img != null)
                 {
                     img.color = (targetBlueprint[x, y] == 1)
@@ -173,10 +193,89 @@ public class SyncIce_UIManager : MonoBehaviour
                 }
             }
         }
+
+        return cells;
+    }
+
+    public void MarkBlueprintCellMatched(int x, int y)
+    {
+        int size = cachedGridSize > 0 ? cachedGridSize : 8;
+        if (x < 0 || y < 0 || x >= size || y >= size) return;
+
+        int childIndex = ((size - 1 - y) * size) + x;
+        Color matchedBlue = new Color(0.25f, 0.68f, 1f, 1f);
+
+        PaintBlueprintChild(leftBlueprintBox, childIndex, matchedBlue);
+        PaintBlueprintChild(rightBlueprintBox, childIndex, matchedBlue);
+    }
+
+    void PaintBlueprintChild(RectTransform box, int childIndex, Color color)
+    {
+        if (box == null || childIndex < 0 || childIndex >= box.childCount) return;
+
+        Image img = box.GetChild(childIndex).GetComponentInChildren<Image>();
+        if (img != null) img.color = color;
     }
     #endregion
 
     #region 2. 인게임 실시간 UI 갱신
+    public void SetConflictExpression(bool isConflict)
+    {
+        if (isConflictExprActive == isConflict) return;
+        isConflictExprActive = isConflict;
+
+        if (isConflict)
+        {
+            if (p1ExprCoroutine != null) { StopCoroutine(p1ExprCoroutine); p1ExprCoroutine = null; }
+            if (p2ExprCoroutine != null) { StopCoroutine(p2ExprCoroutine); p2ExprCoroutine = null; }
+
+            if (p1PortraitImage != null && p1ConflictSprite != null) p1PortraitImage.sprite = p1ConflictSprite;
+            if (p2PortraitImage != null && p2ConflictSprite != null) p2PortraitImage.sprite = p2ConflictSprite;
+        }
+        else
+        {
+            if (p1PortraitImage != null && p1DefaultSprite != null) p1PortraitImage.sprite = p1DefaultSprite;
+            if (p2PortraitImage != null && p2DefaultSprite != null) p2PortraitImage.sprite = p2DefaultSprite;
+        }
+    }
+
+    public void PlayPlaceExpression(GridBlockTest.BlockOwner owner, bool isSuccess)
+    {
+        bool triggerP1 = (owner == GridBlockTest.BlockOwner.Player1_Blue || owner == GridBlockTest.BlockOwner.Coop_Purple);
+        bool triggerP2 = (owner == GridBlockTest.BlockOwner.Player2_Red || owner == GridBlockTest.BlockOwner.Coop_Purple);
+        float duration = isSuccess ? 0.75f : 0.85f;
+
+        if (triggerP1 && p1PortraitImage != null)
+        {
+            Sprite target = isSuccess ? p1SuccessSprite : p1FailSprite;
+            if (target != null)
+            {
+                if (p1ExprCoroutine != null) StopCoroutine(p1ExprCoroutine);
+                p1ExprCoroutine = StartCoroutine(TempExpressionRoutine(p1PortraitImage, target, p1DefaultSprite, duration));
+            }
+        }
+
+        if (triggerP2 && p2PortraitImage != null)
+        {
+            Sprite target = isSuccess ? p2SuccessSprite : p2FailSprite;
+            if (target != null)
+            {
+                if (p2ExprCoroutine != null) StopCoroutine(p2ExprCoroutine);
+                p2ExprCoroutine = StartCoroutine(TempExpressionRoutine(p2PortraitImage, target, p2DefaultSprite, duration));
+            }
+        }
+    }
+
+    private IEnumerator TempExpressionRoutine(Image targetImg, Sprite tempSprite, Sprite defaultSprite, float duration)
+    {
+        targetImg.sprite = tempSprite;
+        yield return new WaitForSeconds(duration);
+        if (!isConflictExprActive && defaultSprite != null)
+        {
+            targetImg.sprite = defaultSprite;
+        }
+    }
+
     public void UpdateCharacterTurnVisual(GridBlockTest.BlockOwner owner)
     {
         bool isP1Active = (owner == GridBlockTest.BlockOwner.Player1_Blue || owner == GridBlockTest.BlockOwner.Coop_Purple);
@@ -200,34 +299,32 @@ public class SyncIce_UIManager : MonoBehaviour
     public void UpdateRemainingTimeUI(float remainingTime, float urgentThreshold)
     {
         if (remainingTimeText == null) return;
-        int displaySec = Mathf.CeilToInt(remainingTime);
-        string formatStr = GetLocalized("KEY_REMAINING_TIME", "残り時間: {0}秒");
-        remainingTimeText.text = string.Format(formatStr, displaySec);
+
+        int seconds = Mathf.CeilToInt(remainingTime);
+        remainingTimeText.text = $"{seconds}s";
 
         if (remainingTime <= urgentThreshold && remainingTime > 0f)
         {
-            remainingTimeText.color = new Color(1f, 0.25f, 0.25f, 1f);
-            float subSec = remainingTime - Mathf.Floor(remainingTime);
-            float beat = Mathf.Sin(subSec * Mathf.PI);
-            remainingTimeText.transform.localScale = timerBaseScale * (1f + beat * 0.2f);
-
-            // 10초 이하 진입 시 루프 시작
             if (!isUrgentLoopStarted)
             {
                 isUrgentLoopStarted = true;
                 SyncIce_SoundManager.Instance?.StartUrgentLoop();
             }
+
+            remainingTimeText.color = new Color(1f, 0.3f, 0.3f, 1f);
+            float pulse = 1.0f + Mathf.Abs(Mathf.Sin(Time.time * 8f)) * 0.15f;
+            remainingTimeText.transform.localScale = Vector3.one * pulse;
         }
         else
         {
-            // 0초가 되거나 10초 초과 상태면 똑딱똑딱 루프 즉시 정지
             if (isUrgentLoopStarted)
             {
                 isUrgentLoopStarted = false;
                 SyncIce_SoundManager.Instance?.StopUrgentLoop();
             }
-            remainingTimeText.color = timerBaseColor;
-            remainingTimeText.transform.localScale = timerBaseScale;
+
+            remainingTimeText.color = Color.white;
+            remainingTimeText.transform.localScale = Vector3.one;
         }
     }
 
@@ -328,15 +425,14 @@ public class SyncIce_UIManager : MonoBehaviour
         if (resultButtonPanel != null) resultButtonPanel.gameObject.SetActive(false);
     }
 
-    // [추가] 게임 종료 직후 채점 전 화면 중앙 알림 연출 코루틴
     public IEnumerator PlayFinishNoticeRoutine(bool isTimeOver)
     {
         isUrgentLoopStarted = false;
-        SyncIce_SoundManager.Instance?.StopUrgentLoop(); // 똑딱똑딱 루프 즉시 정지
+        SyncIce_SoundManager.Instance?.StopUrgentLoop();
 
         if (isTimeOver)
         {
-            SyncIce_SoundManager.Instance?.PlayTimeOver(); // '띠리링!' 1회 재생
+            SyncIce_SoundManager.Instance?.PlayTimeOver();
         }
 
         if (timeOverNoticeText != null)
@@ -347,22 +443,20 @@ public class SyncIce_UIManager : MonoBehaviour
             if (isTimeOver)
             {
                 timeOverNoticeText.text = GetLocalized("KEY_NOTICE_TIMEOVER", "時間切れ");
-                timeOverNoticeText.color = new Color(1f, 0.35f, 0.35f, 1f); // 붉은색 강조
+                timeOverNoticeText.color = new Color(1f, 0.35f, 0.35f, 1f);
             }
             else
             {
                 timeOverNoticeText.text = GetLocalized("KEY_NOTICE_COMPLETE", "完成！");
-                timeOverNoticeText.color = new Color(0.35f, 1f, 0.45f, 1f); // 초록빛 강조
+                timeOverNoticeText.color = new Color(0.35f, 1f, 0.45f, 1f);
             }
 
-            // DOTween 팝업 바운스 연출
             timeOverNoticeText.transform.DOKill();
             timeOverNoticeText.transform.localScale = Vector3.one * 0.4f;
             timeOverNoticeText.transform.DOScale(Vector3.one, 0.35f).SetEase(Ease.OutBack);
 
-            yield return new WaitForSeconds(1.3f); // 1.3초 동안 플레이어가 확인
+            yield return new WaitForSeconds(1.3f);
 
-            // 작아지면서 사라짐
             timeOverNoticeText.transform.DOScale(Vector3.zero, 0.2f).SetEase(Ease.InBack);
             yield return new WaitForSeconds(0.2f);
 
@@ -420,6 +514,7 @@ public class SyncIce_UIManager : MonoBehaviour
             resultText.transform.DOScale(baseScale, 0.35f).SetEase(Ease.OutBack);
         }
     }
+
     public void ShowResultButtonPanel()
     {
         if (resultButtonPanel == null) return;
@@ -442,8 +537,10 @@ public class SyncIce_UIManager : MonoBehaviour
             UpdateResultButtonHighlight();
         });
     }
+
     private int resultNavState = 0;
     private int resultNavDown = 0;
+
     void PollResultNavStick()
     {
         float h1 = Input.GetAxisRaw("Horizontal_Blue_Pad");
@@ -465,6 +562,7 @@ public class SyncIce_UIManager : MonoBehaviour
         }
         resultNavDown = (resultNavState != 0 && resultNavState != prev) ? resultNavState : 0;
     }
+
     bool IsPadConfirmDown()
     {
         if (Global_Master.Instance != null)
@@ -473,6 +571,7 @@ public class SyncIce_UIManager : MonoBehaviour
         }
         return Input.GetKeyDown(KeyCode.Joystick1Button2) || Input.GetKeyDown(KeyCode.Joystick2Button2);
     }
+
     void HandleResultPanelKeyboardInput()
     {
         PollResultNavStick();
@@ -506,6 +605,7 @@ public class SyncIce_UIManager : MonoBehaviour
             }
         }
     }
+
     void UpdateResultButtonHighlight()
     {
         GameObject firstBtn = lastIsClear ? nextStageButton : retryButton;

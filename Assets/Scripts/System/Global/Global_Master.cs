@@ -42,7 +42,7 @@ public class Global_Master : MonoBehaviour
     public static Global_Master Instance;
 
     [Header("게임 조작 모드")]
-    [SerializeField] private ControlMode _currentControlMode = ControlMode.Console;
+    [SerializeField] private ControlMode _currentControlMode = ControlMode.Keyboard;
 
     // ★ 외부에서 값을 읽거나 바꿀 때마다 자동으로 UI 업데이트가 실행되는 프로퍼티
     public ControlMode currentControlMode
@@ -92,6 +92,35 @@ public class Global_Master : MonoBehaviour
         RefreshAllControlUI();
     }
 
+    void Update()
+    {
+        // 키보드 입력 감지 (마우스 클릭 및 조이스틱 버튼 제외)
+        if (Input.anyKeyDown && !IsAnyJoystickButtonDown() && !Input.GetMouseButtonDown(0) && !Input.GetMouseButtonDown(1) && !Input.GetMouseButtonDown(2))
+        {
+            if (currentControlMode != ControlMode.Keyboard)
+            {
+                currentControlMode = ControlMode.Keyboard;
+            }
+        }
+        // 컨트롤러 버튼 입력 감지
+        else if (IsAnyJoystickButtonDown())
+        {
+            if (currentControlMode != ControlMode.Console)
+            {
+                currentControlMode = ControlMode.Console;
+            }
+        }
+    }
+
+    private bool IsAnyJoystickButtonDown()
+    {
+        for (int i = (int)KeyCode.JoystickButton0; i <= (int)KeyCode.Joystick8Button19; i++)
+        {
+            if (Input.GetKeyDown((KeyCode)i)) return true;
+        }
+        return false;
+    }
+
     void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -115,6 +144,10 @@ public class Global_Master : MonoBehaviour
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // 씬이 바뀔 때마다 이전 씬에서 기억해둔 원본 이미지 목록 초기화
+        originalSprites.Clear();
+        lookupCache = null;
+
         if (Global_ScoreManger.Instance != null && (Global_ScoreManger.Instance.isRedWin || Global_ScoreManger.Instance.isBlueWin))
         {
             if (scene.name == "Score")
@@ -189,9 +222,6 @@ public class Global_Master : MonoBehaviour
     public void ApplySceneControlSprites()
     {
         Dictionary<Sprite, Sprite> lookup = GetLookup();
-
-        if (lookup.Count == 0 && parentLookupCache.Count == 0) return;
-
         bool isMainMenu = (SceneManager.GetActiveScene().name == "MainMenuScene");
 
         // 1. 씬 내 모든 UI Image 교체
@@ -203,8 +233,23 @@ public class Global_Master : MonoBehaviour
 
             if (img.sprite == null) continue;
 
-            Sprite newSprite = ResolveSprite(img.transform, img.sprite, lookup);
-            if (newSprite != null) img.sprite = newSprite;
+            int id = img.GetInstanceID();
+            if (!originalSprites.ContainsKey(id))
+            {
+                Sprite kbSprite = FindKeyboardSprite(img.transform, img.sprite);
+                originalSprites[id] = kbSprite != null ? kbSprite : img.sprite;
+            }
+
+            Sprite baseSprite = originalSprites[id];
+            if (_currentControlMode == ControlMode.Keyboard)
+            {
+                img.sprite = baseSprite;
+            }
+            else
+            {
+                Sprite newSprite = ResolveSprite(img.transform, baseSprite, lookup);
+                if (newSprite != null) img.sprite = newSprite;
+            }
         }
 
         // 2. 씬 내 모든 3D 공간 SpriteRenderer 교체
@@ -216,8 +261,23 @@ public class Global_Master : MonoBehaviour
 
             if (sr.sprite == null) continue;
 
-            Sprite newSprite = ResolveSprite(sr.transform, sr.sprite, lookup);
-            if (newSprite != null) sr.sprite = newSprite;
+            int id = sr.GetInstanceID();
+            if (!originalSprites.ContainsKey(id))
+            {
+                Sprite kbSprite = FindKeyboardSprite(sr.transform, sr.sprite);
+                originalSprites[id] = kbSprite != null ? kbSprite : sr.sprite;
+            }
+
+            Sprite baseSprite = originalSprites[id];
+            if (_currentControlMode == ControlMode.Keyboard)
+            {
+                sr.sprite = baseSprite;
+            }
+            else
+            {
+                Sprite newSprite = ResolveSprite(sr.transform, baseSprite, lookup);
+                if (newSprite != null) sr.sprite = newSprite;
+            }
         }
     }
 
@@ -235,6 +295,44 @@ public class Global_Master : MonoBehaviour
         return baseLookup.TryGetValue(current, out Sprite normal) ? normal : null;
     }
 
+    // 씬에 기본으로 콘솔 이미지가 배치되어 있을 때, 매핑 테이블에서 원래 키보드 이미지를 찾아냄
+    private Sprite FindKeyboardSprite(Transform target, Sprite current)
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+
+        if (parentOverrides != null)
+        {
+            foreach (var p in parentOverrides)
+            {
+                if (HasAncestorNamed(target, p.rootName) && p.mappings != null)
+                {
+                    foreach (var m in p.mappings)
+                        if (m.consoleSprite == current && m.keyboardSprite != null) return m.keyboardSprite;
+                }
+            }
+        }
+
+        if (sceneOverrides != null)
+        {
+            foreach (var s in sceneOverrides)
+            {
+                if (s.sceneName == sceneName && s.mappings != null)
+                {
+                    foreach (var m in s.mappings)
+                        if (m.consoleSprite == current && m.keyboardSprite != null) return m.keyboardSprite;
+                }
+            }
+        }
+
+        if (spriteMappings != null)
+        {
+            foreach (var m in spriteMappings)
+                if (m.consoleSprite == current && m.keyboardSprite != null) return m.keyboardSprite;
+        }
+
+        return null;
+    }
+
     private bool HasAncestorNamed(Transform target, string ancestorName)
     {
         if (string.IsNullOrEmpty(ancestorName)) return false;
@@ -250,26 +348,27 @@ public class Global_Master : MonoBehaviour
 
     #region 스프라이트 변환 (코드에서 런타임에 스프라이트를 넣는 곳에서 호출)
     private Dictionary<Sprite, Sprite> lookupCache;
-    private ControlMode lookupMode;
     private string lookupScene;
     private readonly List<KeyValuePair<string, Dictionary<Sprite, Sprite>>> parentLookupCache = new List<KeyValuePair<string, Dictionary<Sprite, Sprite>>>();
 
-    // 현재 모드 + 현재 씬 기준 변환 테이블 (모드/씬이 바뀌거나 매핑이 수정되면 다시 생성)
+    // 각 UI 오브젝트가 처음에 가지고 있던 원본(키보드) 스프라이트 저장소
+    private readonly Dictionary<int, Sprite> originalSprites = new Dictionary<int, Sprite>();
+
+    // 현재 씬 기준 변환 테이블 (항상 Keyboard -> Console 방향으로만 생성)
     private Dictionary<Sprite, Sprite> GetLookup()
     {
         string sceneName = SceneManager.GetActiveScene().name;
 
-        if (lookupCache != null && lookupMode == _currentControlMode && lookupScene == sceneName)
+        if (lookupCache != null && lookupScene == sceneName)
             return lookupCache;
 
         lookupCache = new Dictionary<Sprite, Sprite>();
-        lookupMode = _currentControlMode;
         lookupScene = sceneName;
 
         // 1) 전역 매핑
         AddMappings(spriteMappings, false);
 
-        // 2) 현재 씬 예외 매핑 (같은 이미지면 덮어써서 우선 적용)
+        // 2) 현재 씬 예외 매핑 (같은 키보드 이미지면 덮어써서 우선 적용)
         if (sceneOverrides != null)
         {
             foreach (var over in sceneOverrides)
@@ -291,11 +390,7 @@ public class Global_Master : MonoBehaviour
                 foreach (var map in parentOverride.mappings)
                 {
                     if (map.keyboardSprite == null || map.consoleSprite == null) continue;
-
-                    Sprite from = (_currentControlMode == ControlMode.Console) ? map.keyboardSprite : map.consoleSprite;
-                    Sprite to = (_currentControlMode == ControlMode.Console) ? map.consoleSprite : map.keyboardSprite;
-
-                    if (!dictionary.ContainsKey(from)) dictionary.Add(from, to);
+                    dictionary[map.keyboardSprite] = map.consoleSprite;
                 }
 
                 parentLookupCache.Add(new KeyValuePair<string, Dictionary<Sprite, Sprite>>(parentOverride.rootName, dictionary));
@@ -313,11 +408,8 @@ public class Global_Master : MonoBehaviour
         {
             if (map.keyboardSprite == null || map.consoleSprite == null) continue;
 
-            Sprite from = (_currentControlMode == ControlMode.Console) ? map.keyboardSprite : map.consoleSprite;
-            Sprite to = (_currentControlMode == ControlMode.Console) ? map.consoleSprite : map.keyboardSprite;
-
-            if (overwrite || !lookupCache.ContainsKey(from))
-                lookupCache[from] = to;
+            if (overwrite || !lookupCache.ContainsKey(map.keyboardSprite))
+                lookupCache[map.keyboardSprite] = map.consoleSprite;
         }
     }
 
@@ -325,6 +417,7 @@ public class Global_Master : MonoBehaviour
     public Sprite ConvertSprite(Sprite sprite)
     {
         if (sprite == null) return null;
+        if (_currentControlMode == ControlMode.Keyboard) return sprite;
         return GetLookup().TryGetValue(sprite, out Sprite converted) ? converted : sprite;
     }
 
