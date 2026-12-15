@@ -112,9 +112,11 @@ public class Player : MonoBehaviour
             rightKey = KeyCode.RightArrow;
             teamIndex = 0;
 
-            hAxis = "Horizontal_Red_Pad";
-            rtAxis = "RT_Red_Pad";
-            joyNum = 2;
+            // 혼자 하기에서는 사람이 항상 1번 패드(Blue 축)를 사용
+            bool redPad = UsesRedPad();
+            hAxis = redPad ? "Horizontal_Red_Pad" : "Horizontal_Blue_Pad";
+            rtAxis = redPad ? "RT_Red_Pad" : "RT_Blue_Pad";
+            joyNum = redPad ? 2 : 1;
         }
         else
         {
@@ -243,9 +245,16 @@ public class Player : MonoBehaviour
     #endregion
 
     #region 컨트롤러 진동
+    // Red 진영이 Red 패드(2번)를 쓰는지 (혼자 하기에서는 false -> 1번 패드)
+    private bool UsesRedPad()
+    {
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        return dm == null || dm.UsesRedPad(MenuSide.Red);
+    }
+
     private Gamepad GetGamepad()
     {
-        int playerIndex = (teamSide == TeamSide.Blue) ? 0 : 1;
+        int playerIndex = (teamSide == TeamSide.Blue || !UsesRedPad()) ? 0 : 1;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);
     }

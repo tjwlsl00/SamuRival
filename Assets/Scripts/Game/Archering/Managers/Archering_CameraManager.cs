@@ -52,6 +52,14 @@ public class Archering_CameraManager : MonoBehaviour
     {
         ResetCam();
 
+        // 혼자 하기: 사람이 Red이면 1번 패드(Blue 축)를 쓰고, AI(Blue)에는 Red 축을 줘서 겹치지 않게 함
+        Global_DirectionManager padDm = Global_DirectionManager.Instance;
+        if (padDm != null && padDm.isSinglePlay && padDm.humanSide == MenuSide.Red)
+        {
+            rtAxis[0] = "RT_Blue_Pad";
+            rtAxis[1] = "RT_Red_Pad";
+        }
+
         // RT 휴식 값 기록 (시작 시 트리거를 누르지 않은 상태 기준)
         triggerRest[0] = Input.GetAxisRaw(rtAxis[0]);
         triggerRest[1] = Input.GetAxisRaw(rtAxis[1]);

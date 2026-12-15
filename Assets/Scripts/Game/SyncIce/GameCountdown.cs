@@ -42,16 +42,17 @@ public class GameCountdown : MonoBehaviour
             for (int i = startCount; i >= 1; i--)
             {
                 countdownText.text = i.ToString();
-                countdownText.color = (i <= 3)
-                    ? new Color(1f, 0.85f, 0.2f, 1f) // 3, 2, 1 황금빛 강조
-                    : Color.white;
+                if (i <= 3)
+                    SetVerticalGradient(countdownText, new Color(1f, 0.85f, 0.2f, 1f)); // 3, 2, 1 위: 황금빛 / 아래: 흰색
+                else
+                    SetPlainWhite(countdownText);                                      // 5, 4 흰색
 
                 yield return StartCoroutine(PopTextEffect(animDuration));
                 yield return new WaitForSecondsRealtime(waitDuration);
             }
 
             countdownText.text = "GO!";
-            countdownText.color = new Color(0.35f, 1f, 0.45f, 1f);
+            SetVerticalGradient(countdownText, new Color(0.35f, 1f, 0.45f, 1f));   // GO! 위: 초록 / 아래: 흰색
 
             // GO! 사운드 1회 재생
             SyncIce_SoundManager.Instance?.PlayCountdownGo();
@@ -75,6 +76,25 @@ public class GameCountdown : MonoBehaviour
         {
             gameController.StartGameAfterCountdown();
         }
+    }
+
+    // TMP 세로 그라데이션: 위쪽은 지정한 색, 아래쪽은 흰색
+    static void SetVerticalGradient(TMP_Text text, Color top)
+    {
+        if (text == null) return;
+
+        text.color = Color.white;   // 그라데이션이 지정한 색 그대로 보이도록 기본 색은 흰색
+        text.enableVertexGradient = true;
+        text.colorGradient = new VertexGradient(top, top, Color.white, Color.white);
+    }
+
+    // 그라데이션 없이 단색 흰색
+    static void SetPlainWhite(TMP_Text text)
+    {
+        if (text == null) return;
+
+        text.enableVertexGradient = false;
+        text.color = Color.white;
     }
 
     // 숫자가 크게 나타났다가 원래 크기로 안착하는 애니메이션

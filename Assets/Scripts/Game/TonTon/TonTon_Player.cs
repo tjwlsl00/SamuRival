@@ -62,8 +62,10 @@ public class TonTon_Player : MonoBehaviour
     #region 컨트롤러 진동
     private Gamepad GetGamepad()
     {
-        // Blue = 0, Red = 1
-        int playerIndex = (tonton_TeamSide == TonTon_TeamSide.Blue) ? 0 : 1;
+        // Blue = 0, Red = 1 (혼자 하기에서는 사람이 항상 1번 패드 = 0)
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        bool singlePlay = dm != null && dm.isSinglePlay;
+        int playerIndex = (singlePlay || tonton_TeamSide == TonTon_TeamSide.Blue) ? 0 : 1;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);
     }

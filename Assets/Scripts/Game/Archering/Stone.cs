@@ -165,10 +165,23 @@ public class Stone : MonoBehaviour
         isFired = false;
     }
 
+    // 이 돌이 Red 패드(2번)를 쓰는지 (혼자 하기에서는 사람이 항상 1번 패드)
+    private bool UsesRedPad
+    {
+        get
+        {
+            if (myTeam != Team.RedStone) return false;
+            Global_DirectionManager dm = Global_DirectionManager.Instance;
+            return dm == null || dm.UsesRedPad(MenuSide.Red);
+        }
+    }
+
+    private int PadIndex { get { return UsesRedPad ? 1 : 0; } }
+
     #region 입력 키 세팅 
     private void SetUpKey()
     {
-        int playerIndex = (myTeam == Team.BlueStone) ? 0 : 1;
+        int playerIndex = PadIndex;
         int joyNum = playerIndex + 1;
 
         if (Global_Master.Instance != null)
@@ -212,7 +225,7 @@ public class Stone : MonoBehaviour
         {
             // 2P (Red): 키보드 좌 / 우 방향키 또는 레드 패드 좌우 스틱
             float keyDir = (Input.GetKey(KeyCode.LeftArrow) ? -1f : 0f) + (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f);
-            float padDir = Input.GetAxisRaw("Horizontal_Red_Pad");
+            float padDir = Input.GetAxisRaw(UsesRedPad ? "Horizontal_Red_Pad" : "Horizontal_Blue_Pad");
             if (Mathf.Abs(padDir) < 0.15f) padDir = 0f;
 
             inputDir = (keyDir != 0f) ? keyDir : padDir;
@@ -543,7 +556,7 @@ public class Stone : MonoBehaviour
     {
         if (isAI) return null;
 
-        int playerIndex = (myTeam == Team.BlueStone) ? 0 : 1;
+        int playerIndex = PadIndex;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);
     }

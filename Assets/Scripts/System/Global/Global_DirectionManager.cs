@@ -25,6 +25,13 @@ public class Global_DirectionManager : MonoBehaviour
         return isSinglePlay && side != humanSide;
     }
 
+    // 컨트롤러 입력에서 이 진영을 Red 축(Joystick 2 / 2번 패드)으로 읽어야 하는지
+    // 혼자 하기에서는 사람이 쓰는 컨트롤러가 항상 1번 패드(Blue 축)라서 false
+    public bool UsesRedPad(MenuSide side)
+    {
+        return !isSinglePlay && side == MenuSide.Red;
+    }
+
     void Awake()
     {
         if (Instance == null)

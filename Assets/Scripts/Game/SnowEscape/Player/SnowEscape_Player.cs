@@ -126,8 +126,18 @@ public class SnowEscape_Player : MonoBehaviour
         dashKey = (currentTeamSide == TeamSide.Red) ? KeyCode.DownArrow : KeyCode.S;
 
         // 컨트롤러 (Red = Joystick 2, Blue = Joystick 1: Input Manager 설정)
-        padHorizontalAxis = (currentTeamSide == TeamSide.Red) ? "Horizontal_Red_Pad" : "Horizontal_Blue_Pad";
-        padTriggerAxis = (currentTeamSide == TeamSide.Red) ? "RT_Red_Pad" : "RT_Blue_Pad";
+        // 혼자 하기에서는 사람이 항상 1번 패드(Blue 축)를 사용
+        bool redPad = UsesRedPad();
+        padHorizontalAxis = redPad ? "Horizontal_Red_Pad" : "Horizontal_Blue_Pad";
+        padTriggerAxis = redPad ? "RT_Red_Pad" : "RT_Blue_Pad";
+    }
+
+    // 이 진영이 Red 패드(2번)를 쓰는지 (혼자 하기에서는 false -> 1번 패드)
+    private bool UsesRedPad()
+    {
+        if (currentTeamSide != TeamSide.Red) return false;
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        return dm == null || dm.UsesRedPad(MenuSide.Red);
     }
     #endregion
 
@@ -366,7 +376,7 @@ public class SnowEscape_Player : MonoBehaviour
     private Gamepad GetGamepad()    
     {
         if (isAI) return null;
-        int playerIndex = (currentTeamSide == TeamSide.Blue) ? 0 : 1;
+        int playerIndex = UsesRedPad() ? 1 : 0;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);
     }

@@ -101,7 +101,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 870921142283
-    m_Localized: 'Game Description
+    m_Localized: 'Description
 
 '
     m_Metadata:
@@ -712,7 +712,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 28914141950967808
-    m_Localized: "Game\tSetting"
+    m_Localized: Setting
     m_Metadata:
       m_Items: []
   - m_Id: 28919762951667712

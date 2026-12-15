@@ -339,6 +339,9 @@ MonoBehaviour:
   - {fileID: 506946219}
   - {fileID: 939454992}
   duration: 1.5
+  decelTime: 1.2
+  repeatCount: 8
+  dimAlpha: 0.3
   fadeImage: {fileID: 25439313}
 --- !u!114 &35499790
 MonoBehaviour:
@@ -782,13 +785,13 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278645754
-  m_fontColor: {r: 0.9811321, g: 0.95209146, b: 0.023139905, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_enableVertexGradient: 1
+  m_colorMode: 2
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 0.9114736, g: 0.9622642, b: 0.03449613, a: 1}
+    topRight: {r: 0.9114736, g: 0.9622642, b: 0.03449613, a: 1}
     bottomLeft: {r: 1, g: 1, b: 1, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}

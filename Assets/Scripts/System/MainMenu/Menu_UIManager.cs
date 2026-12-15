@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
+using TMPro;
 using System.Collections;
 
 public class Menu_UIManager : MonoBehaviour
@@ -83,6 +84,19 @@ public class Menu_UIManager : MonoBehaviour
     private float lastCharPadInputTime = 0f;
     private bool isCharBackLTTriggered = false;
 
+    [Header("메인 로고 연출")]
+    [SerializeField] TMP_Text logoText;                      // 로고 TMP 텍스트
+    [SerializeField] RectTransform[] logoSnowflakes;         // 양옆 눈결정 Image 오브젝트
+    [SerializeField] float logoIntroStaggerDelay = 0.07f;    // 글자별 등장 간격
+    [SerializeField] float logoIdleInterval = 3.5f;          // 대기 상태에서 파도타기 주기
+
+    private Vector2[] logoCharScale = new Vector2[0];
+    private float[] logoCharRot = new float[0];
+    private bool logoIntroStarted = false;
+    private bool logoAnimating = false;
+    private Sequence logoIntroSeq;
+    private Sequence logoIdleSeq;
+
     void Awake()
     {
         menu_SceneManager = GetComponent<Menu_SceneManager>();
@@ -115,6 +129,200 @@ public class Menu_UIManager : MonoBehaviour
         UpdateMenuPlayerState();
         HandleGameSettingInput();
     }
+
+    void LateUpdate()
+    {
+        UpdateLogo();
+    }
+
+    void OnDestroy()
+    {
+        if (logoIntroSeq != null) logoIntroSeq.Kill();
+        if (logoIdleSeq != null) logoIdleSeq.Kill();
+
+        if (logoSnowflakes != null)
+        {
+            foreach (var flake in logoSnowflakes)
+            {
+                if (flake != null) flake.DOKill();
+            }
+        }
+    }
+
+    #region 메인 로고 연출
+    private void UpdateLogo()
+    {
+        if (logoText == null) return;
+
+        // 로컬라이제이션 등으로 텍스트가 늦게 들어와도, 글자가 생기는 순간 연출 시작
+        if (!logoIntroStarted)
+        {
+            logoText.ForceMeshUpdate();
+            int count = logoText.textInfo.characterCount;
+            if (count <= 0) return;
+
+            logoIntroStarted = true;
+            ResizeLogoArrays(count);
+            PlayLogoIntro(count);
+        }
+
+        if (!logoAnimating) return;
+        ApplyLogoVertices();
+    }
+
+    // 글자 수가 바뀌면(언어 전환 등) 배열 크기를 맞춤 (새 글자는 기본 상태)
+    private void ResizeLogoArrays(int count)
+    {
+        Vector2[] newScale = new Vector2[count];
+        float[] newRot = new float[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            newScale[i] = i < logoCharScale.Length ? logoCharScale[i] : Vector2.one;
+            newRot[i] = i < logoCharRot.Length ? logoCharRot[i] : 0f;
+        }
+
+        logoCharScale = newScale;
+        logoCharRot = newRot;
+    }
+
+    private Vector2 GetLogoScale(int i) { return i < logoCharScale.Length ? logoCharScale[i] : Vector2.one; }
+    private void SetLogoScale(int i, Vector2 v) { if (i < logoCharScale.Length) logoCharScale[i] = v; }
+    private float GetLogoRot(int i) { return i < logoCharRot.Length ? logoCharRot[i] : 0f; }
+    private void SetLogoRot(int i, float v) { if (i < logoCharRot.Length) logoCharRot[i] = v; }
+
+    private void PlayLogoIntro(int charCount)
+    {
+        logoAnimating = true;
+        logoIntroSeq = DOTween.Sequence();
+
+        // 1. 글자 하나씩 쫀득하게 등장
+        for (int i = 0; i < charCount; i++)
+        {
+            int index = i;
+            logoCharScale[index] = Vector2.zero;
+            logoCharRot[index] = Random.Range(-15f, 15f);
+
+            float delay = index * logoIntroStaggerDelay;
+
+            logoIntroSeq.Insert(delay, DOTween.To(
+                () => GetLogoScale(index),
+                x => SetLogoScale(index, x),
+                Vector2.one,
+                0.45f
+            ).SetEase(Ease.OutBack));
+
+            logoIntroSeq.Insert(delay, DOTween.To(
+                () => GetLogoRot(index),
+                x => SetLogoRot(index, x),
+                0f,
+                0.45f
+            ).SetEase(Ease.OutBack));
+        }
+
+        // 2. 글자가 다 뜰 때쯤 양옆 눈결정 이미지가 '팝!' 하고 등장 + 무한 회전
+        float flakeAppearTime = charCount * logoIntroStaggerDelay + 0.05f;
+        if (logoSnowflakes != null)
+        {
+            for (int i = 0; i < logoSnowflakes.Length; i++)
+            {
+                if (logoSnowflakes[i] == null) continue;
+
+                RectTransform flake = logoSnowflakes[i];
+                flake.localScale = Vector3.zero;
+
+                // 팝! 하고 커지기
+                logoIntroSeq.Insert(flakeAppearTime, flake.DOScale(1f, 0.4f).SetEase(Ease.OutBack));
+
+                // 왼쪽(짝수)은 시계 방향, 오른쪽(홀수)은 반시계 방향으로 천천히 회전
+                float dir = (i % 2 == 0) ? -360f : 360f;
+                float rotDuration = (i % 2 == 0) ? 16f : 20f;
+
+                flake.DORotate(new Vector3(0, 0, dir), rotDuration, RotateMode.FastBeyond360)
+                    .SetEase(Ease.Linear)
+                    .SetLoops(-1, LoopType.Restart);
+            }
+        }
+
+        // 3. 등장 완료 후 대기(Idle) 루프 시작
+        logoIntroSeq.OnComplete(() => StartLogoIdleLoop(charCount));
+    }
+
+    private void StartLogoIdleLoop(int charCount)
+    {
+        logoIdleSeq = DOTween.Sequence();
+        logoIdleSeq.AppendInterval(logoIdleInterval);
+
+        for (int i = 0; i < charCount; i++)
+        {
+            int index = i;
+            float delay = logoIdleInterval + (index * 0.05f);
+
+            logoIdleSeq.Insert(delay, DOTween.To(
+                () => GetLogoScale(index),
+                x => SetLogoScale(index, x),
+                new Vector2(1.18f, 0.85f),
+                0.12f
+            ).SetEase(Ease.OutQuad));
+
+            logoIdleSeq.Insert(delay + 0.12f, DOTween.To(
+                () => GetLogoScale(index),
+                x => SetLogoScale(index, x),
+                Vector2.one,
+                0.35f
+            ).SetEase(Ease.OutElastic));
+        }
+
+        // 파도타기 끝날 때 눈결정도 살짝 펌핑
+        if (logoSnowflakes != null)
+        {
+            for (int i = 0; i < logoSnowflakes.Length; i++)
+            {
+                if (logoSnowflakes[i] == null) continue;
+                float flakeDelay = logoIdleInterval + (charCount * 0.05f);
+                logoIdleSeq.Insert(flakeDelay, logoSnowflakes[i].DOPunchScale(new Vector3(0.2f, 0.2f, 0f), 0.35f, 4, 0.5f));
+            }
+        }
+
+        logoIdleSeq.SetLoops(-1);
+    }
+
+    private void ApplyLogoVertices()
+    {
+        logoText.ForceMeshUpdate();
+        TMP_TextInfo textInfo = logoText.textInfo;
+
+        // 언어 전환 등으로 글자 수가 달라졌으면 배열 크기 맞춤
+        if (textInfo.characterCount != logoCharScale.Length)
+            ResizeLogoArrays(textInfo.characterCount);
+
+        for (int i = 0; i < textInfo.characterCount; i++)
+        {
+            TMP_CharacterInfo charInfo = textInfo.characterInfo[i];
+            if (!charInfo.isVisible) continue;
+
+            int materialIndex = charInfo.materialReferenceIndex;
+            int vertexIndex = charInfo.vertexIndex;
+
+            Vector3[] vertices = textInfo.meshInfo[materialIndex].vertices;
+            Vector3 charMidBaseline = (vertices[vertexIndex + 0] + vertices[vertexIndex + 2]) / 2f;
+
+            Matrix4x4 matrix = Matrix4x4.TRS(
+                Vector3.zero,
+                Quaternion.Euler(0, 0, logoCharRot[i]),
+                new Vector3(logoCharScale[i].x, logoCharScale[i].y, 1f)
+            );
+
+            for (int j = 0; j < 4; j++)
+            {
+                Vector3 offset = vertices[vertexIndex + j] - charMidBaseline;
+                vertices[vertexIndex + j] = matrix.MultiplyPoint3x4(offset) + charMidBaseline;
+            }
+        }
+
+        logoText.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+    }
+    #endregion
 
     #region 초기 UI 세팅
     private void InitalUISetting()

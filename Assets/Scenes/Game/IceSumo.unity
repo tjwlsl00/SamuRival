@@ -1062,7 +1062,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 4.9000244}
+  m_AnchoredPosition: {x: 0, y: 6.100006}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &180972726
@@ -2445,12 +2445,12 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4279178734
-  m_fontColor: {r: 0.9339623, g: 0.08276119, b: 0.057271298, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_enableVertexGradient: 1
+  m_colorMode: 2
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 0.9547169, g: 0.084663525, b: 0.084663525, a: 1}
+    topRight: {r: 0.9547169, g: 0.084663525, b: 0.084663525, a: 1}
     bottomLeft: {r: 1, g: 1, b: 1, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
@@ -13035,6 +13035,8 @@ MonoBehaviour:
   isCharging: 0
   isDashing: 0
   isFalling: 0
+  isAI: 0
+  aiMoveInput: {x: 0, y: 0, z: 0}
   knockBackCurve:
     serializedVersion: 2
     m_Curve:
@@ -15254,12 +15256,12 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4293663505
-  m_fontColor: {r: 0.06541473, g: 0.10602385, b: 0.9245283, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_enableVertexGradient: 1
+  m_colorMode: 2
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 0.064542405, g: 0.17289065, b: 0.97735846, a: 1}
+    topRight: {r: 0.064542405, g: 0.17289065, b: 0.97735846, a: 1}
     bottomLeft: {r: 1, g: 1, b: 1, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
@@ -16887,13 +16889,13 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4279825653
-  m_fontColor: {r: 0.9622642, g: 0.95665497, b: 0.09531862, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_enableVertexGradient: 1
+  m_colorMode: 2
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 0.98490566, g: 0.9497385, b: 0.08734064, a: 1}
+    topRight: {r: 0.98490566, g: 0.9497385, b: 0.08734064, a: 1}
     bottomLeft: {r: 1, g: 1, b: 1, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
@@ -17445,13 +17447,13 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4279374584
-  m_fontColor: {r: 0.9716981, g: 0.068752214, b: 0.068752214, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_enableVertexGradient: 1
+  m_colorMode: 2
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 1, g: 0.066037595, b: 0.066037595, a: 1}
+    topRight: {r: 1, g: 0.066037595, b: 0.066037595, a: 1}
     bottomLeft: {r: 1, g: 1, b: 1, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
@@ -17869,13 +17871,13 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4279497197
-  m_fontColor: {r: 0.93011904, g: 0.94509804, b: 0.0745098, a: 1}
-  m_enableVertexGradient: 0
-  m_colorMode: 3
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+  m_enableVertexGradient: 1
+  m_colorMode: 2
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 0.91636795, g: 0.94716984, b: 0.03395501, a: 1}
+    topRight: {r: 0.91636795, g: 0.94716984, b: 0.03395501, a: 1}
     bottomLeft: {r: 1, g: 1, b: 1, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
@@ -19467,6 +19469,8 @@ MonoBehaviour:
   isCharging: 0
   isDashing: 0
   isFalling: 0
+  isAI: 0
+  aiMoveInput: {x: 0, y: 0, z: 0}
   knockBackCurve:
     serializedVersion: 2
     m_Curve:

@@ -425,6 +425,16 @@ public class SyncIce_UIManager : MonoBehaviour
         if (resultButtonPanel != null) resultButtonPanel.gameObject.SetActive(false);
     }
 
+    // TMP 세로 그라데이션: 위쪽은 지정한 색, 아래쪽은 흰색
+    private static void SetVerticalGradient(TMP_Text text, Color top)
+    {
+        if (text == null) return;
+
+        text.color = Color.white;   // 그라데이션이 지정한 색 그대로 보이도록 기본 색은 흰색
+        text.enableVertexGradient = true;
+        text.colorGradient = new VertexGradient(top, top, Color.white, Color.white);
+    }
+
     public IEnumerator PlayFinishNoticeRoutine(bool isTimeOver)
     {
         isUrgentLoopStarted = false;
@@ -443,12 +453,12 @@ public class SyncIce_UIManager : MonoBehaviour
             if (isTimeOver)
             {
                 timeOverNoticeText.text = GetLocalized("KEY_NOTICE_TIMEOVER", "時間切れ");
-                timeOverNoticeText.color = new Color(1f, 0.35f, 0.35f, 1f);
+                SetVerticalGradient(timeOverNoticeText, new Color(1f, 0.35f, 0.35f, 1f));   // 위: 빨강 / 아래: 흰색
             }
             else
             {
                 timeOverNoticeText.text = GetLocalized("KEY_NOTICE_COMPLETE", "完成！");
-                timeOverNoticeText.color = new Color(0.35f, 1f, 0.45f, 1f);
+                SetVerticalGradient(timeOverNoticeText, new Color(0.35f, 1f, 0.45f, 1f));   // 위: 초록 / 아래: 흰색
             }
 
             timeOverNoticeText.transform.DOKill();
@@ -474,6 +484,7 @@ public class SyncIce_UIManager : MonoBehaviour
         if (resultText != null)
         {
             resultText.gameObject.SetActive(true);
+            resultText.enableVertexGradient = false;   // 카운트업 중에는 그라데이션 없이 흰색
             resultText.color = Color.white;
         }
         yield return new WaitForSeconds(0.3f);
@@ -506,7 +517,7 @@ public class SyncIce_UIManager : MonoBehaviour
         if (resultText != null)
         {
             UpdateResultTextUI(isClear, finalPercent, isFinalStageClear);
-            resultText.color = isClear ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(1f, 0.35f, 0.35f, 1f);
+            SetVerticalGradient(resultText, isClear ? new Color(1f, 0.85f, 0.2f, 1f) : new Color(1f, 0.35f, 0.35f, 1f));   // 위: 노랑(클리어)/빨강(실패) / 아래: 흰색
             if (isClear) SyncIce_SoundManager.Instance?.PlayStageClear();
             else SyncIce_SoundManager.Instance?.PlayStageFail();
             resultText.transform.DOKill();

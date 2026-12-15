@@ -117,6 +117,21 @@ public class TonTon_CommandManager : MonoBehaviour
             else if (isBlueAI) gameObject.AddComponent<TonTon_AI>().Init(1);
         }
 
+        // 혼자 하기: 사람은 항상 1번 패드(Blue 축) 사용, AI 진영에는 Red 축을 줘서 겹치지 않게 함
+        if (dm != null && dm.isSinglePlay)
+        {
+            int humanIdx = (dm.humanSide == MenuSide.Red) ? 0 : 1;   // 0 = Red, 1 = Blue
+            int aiIdx = 1 - humanIdx;
+
+            padTriggerAxis[humanIdx] = "RT_Blue_Pad";
+            padHAxis[humanIdx] = "Horizontal_Blue_Pad";
+            padVAxis[humanIdx] = "Vertical_Blue_Pad";
+
+            padTriggerAxis[aiIdx] = "RT_Red_Pad";
+            padHAxis[aiIdx] = "Horizontal_Red_Pad";
+            padVAxis[aiIdx] = "Vertical_Red_Pad";
+        }
+
         // RT 휴식 값 기록 (시작 시 트리거를 누르지 않은 상태 기준)
         triggerRest[0] = Input.GetAxisRaw(padTriggerAxis[0]);
         triggerRest[1] = Input.GetAxisRaw(padTriggerAxis[1]);

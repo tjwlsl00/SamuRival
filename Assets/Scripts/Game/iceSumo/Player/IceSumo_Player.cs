@@ -101,9 +101,19 @@ public class IceSumo_Player : MonoBehaviour
         verticalAxisName = (currentTeamSide == TeamSide.Red) ? "Vertical_Red" : "Vertical_Blue";
         chargeKey = (currentTeamSide == TeamSide.Red) ? KeyCode.RightControl : KeyCode.LeftControl;
 
-        padHorizontalAxis = (currentTeamSide == TeamSide.Red) ? "Horizontal_Red_Pad" : "Horizontal_Blue_Pad";
-        padVerticalAxis = (currentTeamSide == TeamSide.Red) ? "Vertical_Red_Pad" : "Vertical_Blue_Pad";
-        padTriggerAxis = (currentTeamSide == TeamSide.Red) ? "RT_Red_Pad" : "RT_Blue_Pad";
+        // 혼자 하기에서는 사람이 항상 1번 패드(Blue 축)를 사용
+        bool redPad = UsesRedPad();
+        padHorizontalAxis = redPad ? "Horizontal_Red_Pad" : "Horizontal_Blue_Pad";
+        padVerticalAxis = redPad ? "Vertical_Red_Pad" : "Vertical_Blue_Pad";
+        padTriggerAxis = redPad ? "RT_Red_Pad" : "RT_Blue_Pad";
+    }
+
+    // 이 진영이 Red 패드(2번)를 쓰는지 (혼자 하기에서는 false -> 1번 패드)
+    private bool UsesRedPad()
+    {
+        if (currentTeamSide != TeamSide.Red) return false;
+        Global_DirectionManager dm = Global_DirectionManager.Instance;
+        return dm == null || dm.UsesRedPad(MenuSide.Red);
     }
 
     void Start()
@@ -299,7 +309,7 @@ public class IceSumo_Player : MonoBehaviour
     {
         if (isAI) return null;
 
-        int playerIndex = (currentTeamSide == TeamSide.Blue) ? 0 : 1;
+        int playerIndex = UsesRedPad() ? 1 : 0;
         PadHelper.UpdateActivePad(playerIndex);
         return PadHelper.GetGamepad(playerIndex);
     }
