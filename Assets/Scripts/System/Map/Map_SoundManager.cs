@@ -16,11 +16,13 @@ public class Map_SoundManager : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
     }
 
+    // 슬롯 클립 길이 (룰렛 이동 시간 동기화용)
+    public float SlotClipLength => SlotClip != null ? SlotClip.length : 0f;
+
     public void PlaySlotClip()
     {
         if (SlotClip != null)
             audioSource.clip = SlotClip;
-        audioSource.PlayDelayed(0.3f);
         audioSource.Play();
     }
 

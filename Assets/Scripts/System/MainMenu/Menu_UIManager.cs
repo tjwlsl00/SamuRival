@@ -67,6 +67,13 @@ public class Menu_UIManager : MonoBehaviour
     private float padInputCooldown = 0.25f;
     private float lastPadInputTime = 0f;
 
+    [Header("게임 설정 패널")]
+    [SerializeField] GameObject gameSettingPanel;
+    public bool isGameSettingOpened = false;
+    [SerializeField] Button toKoButton;
+    [SerializeField] Button toJpButton;
+    [SerializeField] Button toUsButton;
+
     [Header("혼자 하기 - 캐릭터 선택")]
     [SerializeField] GameObject charSelectPanel;
     [SerializeField] Button[] charButtons;   // 화면에 보이는 왼쪽->오른쪽 순서로 연결
@@ -97,17 +104,23 @@ public class Menu_UIManager : MonoBehaviour
 
         // 블링크 패널 깜빡임 
         VisibleBlinkPanel();
+
+        if (toKoButton != null) toKoButton.onClick.AddListener(() => ChangeLanguage("ko-KR"));
+        if (toJpButton != null) toJpButton.onClick.AddListener(() => ChangeLanguage("ja-JP"));
+        if (toUsButton != null) toUsButton.onClick.AddListener(() => ChangeLanguage("en-US"));
     }
 
     void Update()
     {
         UpdateMenuPlayerState();
+        HandleGameSettingInput();
     }
 
     #region 초기 UI 세팅
     private void InitalUISetting()
     {
         if (charSelectPanel != null) charSelectPanel.SetActive(false);
+        if (gameSettingPanel != null) gameSettingPanel.SetActive(false);
 
         // 각 플레이어 레디 아이콘 비활성화 
         RedReady.gameObject.SetActive(false);
@@ -267,6 +280,64 @@ public class Menu_UIManager : MonoBehaviour
 
         // 페이지 넘어갈 때마다 조작 패널 상태 초기화
         ResetControlGuidePanel();
+    }
+    #endregion
+
+    #region 게임 설정 패널
+    // GameSetting 버튼 OnClick 연결용
+    public void OpenGameSetting()
+    {
+        if (gameSettingPanel == null || isGameSettingOpened) return;
+        if (isQuestionPanelOpened || isCharSelectOpened) return;
+
+        isGameSettingOpened = true;
+        gameSettingPanel.SetActive(true);
+
+        // 켠 뒤에 호출해야 InputSetting을 Find로 찾아 강조 표시가 적용됨
+        if (Global_Master.Instance != null) Global_Master.Instance.UpdateControlModeUI();
+
+        menu_SoundManager.PlayBtnClip();
+    }
+
+    // 닫기 버튼 OnClick 연결용 (Esc / LT로도 닫힘)
+    public void CloseGameSetting()
+    {
+        if (gameSettingPanel == null || !isGameSettingOpened) return;
+
+        isGameSettingOpened = false;
+        gameSettingPanel.SetActive(false);
+
+        menu_SoundManager.PlayBtnClip();
+    }
+
+    private bool isSettingLTTriggered = false;
+
+    private void HandleGameSettingInput()
+    {
+        if (!isGameSettingOpened) return;
+
+        bool back = Input.GetKeyDown(KeyCode.Escape);
+
+        float blueLT = Input.GetAxisRaw("LT_Blue_Pad");
+        float redLT = Input.GetAxisRaw("LT_Red_Pad");
+        if ((blueLT > 0.5f || redLT > 0.5f) && !isSettingLTTriggered)
+        {
+            isSettingLTTriggered = true;
+            back = true;
+        }
+        else if (blueLT <= 0.1f && redLT <= 0.1f)
+        {
+            isSettingLTTriggered = false;
+        }
+
+        if (back) CloseGameSetting();
+    }
+
+    private void ChangeLanguage(string code)
+    {
+        if (Global_LanguageManager.Instance != null)
+            Global_LanguageManager.Instance.OnClickChangeLanguage(code);
+        menu_SoundManager.PlayBtnClip();
     }
     #endregion
 

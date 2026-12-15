@@ -45,6 +45,8 @@ public class Menu_SceneManager : MonoBehaviour
 
     void Update()
     {
+        if (menu_UIManager.isGameSettingOpened) return;
+
         // 질문 패널 활성화 시 모든 입력 방지 
         if (menu_UIManager.isQuestionPanelOpened)
         {

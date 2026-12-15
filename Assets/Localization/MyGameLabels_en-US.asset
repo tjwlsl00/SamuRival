@@ -711,6 +711,14 @@ MonoBehaviour:
     m_Localized: Cooperative Puzzle
     m_Metadata:
       m_Items: []
+  - m_Id: 28914141950967808
+    m_Localized: "Game\tSetting"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28919762951667712
+    m_Localized: language selection
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
