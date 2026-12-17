@@ -5,7 +5,7 @@
 
 メイン画面
 --
-<img width="1920" height="1080" alt="스크린샷 2026-12-15 213137" src="https://github.com/user-attachments/assets/503d6d84-a8e9-4e08-abb1-a80f7ea42b6f" />
+<img width="1920" height="1080" alt="스크린샷 2026-12-17 214845" src="https://github.com/user-attachments/assets/684ca691-8d60-4343-ba59-16524f730126" />
 
 テーマ、勝利条件
 --
