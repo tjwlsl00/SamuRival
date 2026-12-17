@@ -97,6 +97,21 @@ public class Menu_UIManager : MonoBehaviour
     private Sequence logoIntroSeq;
     private Sequence logoIdleSeq;
 
+    [Header("마우스 호버 효과")]
+    [SerializeField] Button[] hoverScaleButtons;    // 호버 시 커질 버튼들 (인스펙터에서 연결)
+    [SerializeField] float hoverScale = 1.1f;       // 호버 시 배율
+    [SerializeField] float hoverDuration = 0.15f;   // 애니메이션 시간
+    private System.Collections.Generic.Dictionary<Button, Tween> hoverTweens = new System.Collections.Generic.Dictionary<Button, Tween>();
+    private System.Collections.Generic.Dictionary<Button, Vector3> hoverOriginScales = new System.Collections.Generic.Dictionary<Button, Vector3>();
+
+    [Header("출처 안내 (? 버튼 호버)")]
+    [SerializeField] Button creditsHintBtn;          // 우측 상단 "?" 버튼
+    [SerializeField] GameObject creditsPanel;        // 호버하는 동안만 보일 출처 패널
+    [SerializeField] float creditsFadeDuration = 0.15f;
+    private CanvasGroup creditsGroup;
+    private Tween creditsTween;
+    private bool isCreditsShown = false;
+
     void Awake()
     {
         menu_SceneManager = GetComponent<Menu_SceneManager>();
@@ -122,12 +137,134 @@ public class Menu_UIManager : MonoBehaviour
         if (toKoButton != null) toKoButton.onClick.AddListener(() => ChangeLanguage("ko-KR"));
         if (toJpButton != null) toJpButton.onClick.AddListener(() => ChangeLanguage("ja-JP"));
         if (toUsButton != null) toUsButton.onClick.AddListener(() => ChangeLanguage("en-US"));
+
+        // 마우스 호버 효과 등록
+        SetupHoverScale();
+
+        // 출처 안내(? 버튼) 등록
+        SetupCreditsHint();
     }
+
+    #region 출처 안내 (? 버튼 호버 -> 패널 표시)
+    private void SetupCreditsHint()
+    {
+        if (creditsPanel != null)
+        {
+            // 패널이 마우스 이벤트를 가로채면 Exit/Enter가 반복되어 깜빡이므로 레이캐스트 차단
+            creditsGroup = creditsPanel.GetComponent<CanvasGroup>();
+            if (creditsGroup == null) creditsGroup = creditsPanel.AddComponent<CanvasGroup>();
+            creditsGroup.blocksRaycasts = false;
+            creditsGroup.interactable = false;
+            creditsGroup.alpha = 0f;
+
+            creditsPanel.SetActive(false);
+        }
+
+        if (creditsHintBtn == null || creditsPanel == null) return;
+
+        UnityEngine.EventSystems.EventTrigger trigger = creditsHintBtn.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+        if (trigger == null) trigger = creditsHintBtn.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+
+        var enter = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+        enter.callback.AddListener((data) => ShowCredits());
+        trigger.triggers.Add(enter);
+
+        var exit = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+        exit.callback.AddListener((data) => HideCredits());
+        trigger.triggers.Add(exit);
+    }
+
+    // 다른 패널이 열려 있거나 커서가 숨겨진 상태에서는 표시하지 않음
+    private bool IsCreditsBlocked()
+    {
+        return isQuestionPanelOpened || isGameSettingOpened || isCharSelectOpened || !Cursor.visible;
+    }
+
+    private void ShowCredits()
+    {
+        if (creditsPanel == null || creditsGroup == null) return;
+        if (IsCreditsBlocked()) return;
+
+        isCreditsShown = true;
+
+        if (creditsTween != null) creditsTween.Kill();
+        creditsPanel.SetActive(true);
+        creditsTween = creditsGroup.DOFade(1f, creditsFadeDuration).SetUpdate(true);
+    }
+
+    private void HideCredits()
+    {
+        if (creditsPanel == null || creditsGroup == null) return;
+
+        isCreditsShown = false;
+
+        if (creditsTween != null) creditsTween.Kill();
+        creditsTween = creditsGroup.DOFade(0f, creditsFadeDuration)
+            .SetUpdate(true)
+            .OnComplete(() =>
+            {
+                // 페이드 중에 다시 호버했다면 끄지 않음
+                if (!isCreditsShown && creditsPanel != null) creditsPanel.SetActive(false);
+            });
+    }
+
+    // 호버 중에 다른 패널이 열리거나 커서가 숨겨지면(PointerExit가 안 올 수 있음) 즉시 닫음
+    private void UpdateCreditsHint()
+    {
+        if (!isCreditsShown) return;
+        if (IsCreditsBlocked()) HideCredits();
+    }
+    #endregion
+
+    #region 마우스 호버 효과 (살짝 커짐)
+    private void SetupHoverScale()
+    {
+        if (hoverScaleButtons == null) return;
+
+        foreach (Button btn in hoverScaleButtons)
+        {
+            if (btn == null) continue;
+
+            hoverOriginScales[btn] = btn.transform.localScale;
+
+            UnityEngine.EventSystems.EventTrigger trigger = btn.GetComponent<UnityEngine.EventSystems.EventTrigger>();
+            if (trigger == null) trigger = btn.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+
+            Button target = btn; // 클로저용 복사
+
+            // 마우스 올림
+            var enter = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+            enter.callback.AddListener((data) => PlayHoverScale(target, true));
+            trigger.triggers.Add(enter);
+
+            // 마우스 벗어남
+            var exit = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+            exit.callback.AddListener((data) => PlayHoverScale(target, false));
+            trigger.triggers.Add(exit);
+        }
+    }
+
+    private void PlayHoverScale(Button btn, bool isHover)
+    {
+        if (btn == null || !btn.interactable) return;
+
+        // 이 효과가 만든 트윈만 정리 (다른 연출의 트윈은 건드리지 않음)
+        if (hoverTweens.TryGetValue(btn, out Tween old) && old != null) old.Kill();
+
+        Vector3 origin = hoverOriginScales.ContainsKey(btn) ? hoverOriginScales[btn] : Vector3.one;
+        Vector3 target = isHover ? origin * hoverScale : origin;
+
+        hoverTweens[btn] = btn.transform.DOScale(target, hoverDuration)
+                              .SetEase(isHover ? Ease.OutBack : Ease.OutQuad)
+                              .SetUpdate(true);
+    }
+    #endregion
 
     void Update()
     {
         UpdateMenuPlayerState();
         HandleGameSettingInput();
+        UpdateCreditsHint();
     }
 
     void LateUpdate()
@@ -139,6 +276,7 @@ public class Menu_UIManager : MonoBehaviour
     {
         if (logoIntroSeq != null) logoIntroSeq.Kill();
         if (logoIdleSeq != null) logoIdleSeq.Kill();
+        if (creditsTween != null) creditsTween.Kill();
 
         if (logoSnowflakes != null)
         {
@@ -720,6 +858,9 @@ public class Menu_UIManager : MonoBehaviour
     }
     public void BackToModSelect()
     {
+        // 페이드 중에는 모드 선택창으로 되돌아가지 않음
+        if (isFadeOutStarted) return;
+
         Debug.Log("게임 선택 취소 -> 모드 선택 창으로");
         // 플래그 초기화
         isModSelected = false;
@@ -772,6 +913,9 @@ public class Menu_UIManager : MonoBehaviour
     }
     public void InputToSelectMod(bool isMod)
     {
+        // 모드/게임 확정 후 페이드 중에는 추가 입력 무시 (isIndivisual 값이 바뀌는 것 방지)
+        if (isFadeOutStarted) return;
+
         bool isConsoleMode = (Global_Master.Instance != null && Global_Master.Instance.currentControlMode == ControlMode.Console);
         bool leftInput = false;
         bool rightInput = false;
@@ -927,6 +1071,9 @@ public class Menu_UIManager : MonoBehaviour
 
         SelectedCharEffect(0);
         menu_SoundManager.PlayBtnClip();
+
+        // "플레이할 캐릭터를 선택해" 안내 음성
+        menu_SoundManager.PlayCharSelectVoiceClip();
     }
 
     private void CloseCharacterSelect()
@@ -984,6 +1131,9 @@ public class Menu_UIManager : MonoBehaviour
             DeselectAllCharButtons();
             CloseCharacterSelect();
             menu_SoundManager.PlayBtnClip();
+
+            // 캐릭터 선택창을 열 때 숨긴 마우스 포인터를 메인 화면으로 돌아오면서 다시 표시
+            if (MouseEvent.Instance != null) MouseEvent.Instance.ShowCursor();
             return;
         }
 

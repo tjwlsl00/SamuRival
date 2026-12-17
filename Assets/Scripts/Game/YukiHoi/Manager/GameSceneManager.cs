@@ -12,9 +12,6 @@ public class GameSceneManager : MonoBehaviour
     private AudioSource audioSource;
     [SerializeField] AudioClip buttonClip;
 
-    // bool 
-    private bool isChanged = false;
-
     void Awake()
     {
         if (Instance == null)
@@ -30,17 +27,6 @@ public class GameSceneManager : MonoBehaviour
         audioSource = GetComponent<AudioSource>();
     }
 
-    void Update()
-    {
-        // 맵 전환 테스트 시 활용
-        if (isChanged) return;
-
-        if (Input.GetKeyDown(KeyCode.F1))
-        {
-            isChanged = true;
-            StartCoroutine(MoveToScoreScene());
-        }
-    }
 
 
     #region 씬 이동

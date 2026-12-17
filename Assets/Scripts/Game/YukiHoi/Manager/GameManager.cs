@@ -47,8 +47,8 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
-        // 게임 일시정지
-        if (Input.GetKeyDown(KeyCode.Escape))
+        // 게임 일시정지 (UIManager의 메뉴 패널과 같은 조건: 게임 종료 후에는 ESC 무시)
+        if (currentDirection != GameDirection.GameEnd && Input.GetKeyDown(KeyCode.Escape))
         {
             Debug.Log($"현재 상태: {isPaused}");
             isPaused = !isPaused;

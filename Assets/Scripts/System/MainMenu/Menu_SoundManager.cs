@@ -8,12 +8,22 @@ public class Menu_SoundManager : MonoBehaviour
     [SerializeField] AudioClip RedVoicClip;
     [SerializeField] AudioClip BlueVoicClip;
     [SerializeField] AudioClip[] GameNameClips;
+    [SerializeField] AudioClip TitleVoiceClip;                  // 타이틀 애니메이션 시작 시 흘릴 음성
+    [SerializeField, Range(0f, 1f)] float titleVoiceVolume = 1f;
+    [SerializeField] AudioClip CharSelectVoiceClip;             // 싱글플레이 캐릭터 선택 패널이 열릴 때 흘릴 음성
+    [SerializeField, Range(0f, 1f)] float charSelectVoiceVolume = 1f;
     private bool isBluePlayed = false;
     private bool isRedPlayed = false;
 
     void Awake()
     {
         audioSource = GetComponent<AudioSource>();
+    }
+
+    void Start()
+    {
+        // 메인 메뉴 씬이 로드되면 타이틀 음성 재생
+        PlayTitleVoiceClip();
     }
 
     public void PlayReadyClip(int PlayerNum)
@@ -47,7 +57,25 @@ public class Menu_SoundManager : MonoBehaviour
     {
         if (audioSource != null && BtnClip != null)
         {
-            audioSource.PlayOneShot(BtnClip);
+            audioSource.PlayOneShot(BtnClip, 0.5f);
+        }
+    }
+
+    // 타이틀 애니메이션 시작 음성
+    public void PlayTitleVoiceClip()
+    {
+        if (audioSource != null && TitleVoiceClip != null)
+        {
+            audioSource.PlayOneShot(TitleVoiceClip, titleVoiceVolume);
+        }
+    }
+
+    // 캐릭터 선택 패널 오픈 음성 (플레이할 캐릭터를 선택해)
+    public void PlayCharSelectVoiceClip()
+    {
+        if (audioSource != null && CharSelectVoiceClip != null)
+        {
+            audioSource.PlayOneShot(CharSelectVoiceClip, charSelectVoiceVolume);
         }
     }
 

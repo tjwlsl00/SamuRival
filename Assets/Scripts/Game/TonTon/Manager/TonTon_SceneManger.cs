@@ -7,15 +7,6 @@ public class TonTon_SceneManger : MonoBehaviour
 {
     private bool isChanged = false;
 
-    void Update()
-    {
-        // 맵 전환 테스트 시 활용
-        if (isChanged) return;
-        if (Input.GetKeyDown(KeyCode.F1))
-        {
-            StartMoveToScene();
-        }
-    }
 
     #region 씬 이동
     public void GoBackMenu()

@@ -647,6 +647,10 @@ MonoBehaviour:
     m_Key: "KEY_\u8A00\u8A9E\u9078\u629E"
     m_Metadata:
       m_Items: []
+  - m_Id: 29692232658911232
+    m_Key: "KEY_\u30B7\u30F3\u30B0\u30EB\u30D7\u30EC\u30A4"
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
