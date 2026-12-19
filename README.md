@@ -27,8 +27,8 @@
 
 プレイ動画
 --
-[![寒ライバル](https://img.youtube.com/vi/so1GkODCbRw/maxresdefault.jpg)](https://www.youtube.com/watch?v=so1GkODCbRw)
-https://youtu.be/so1GkODCbRw
+[![寒ライバル](https://img.youtube.com/vi/0FYPvUnjr1g/maxresdefault.jpg)](https://www.youtube.com/watch?v=0FYPvUnjr1g)
+https://youtu.be/0FYPvUnjr1g
 <br>
 <br>
 画像およびリンクをクリックすることで、動画に接続できます。
