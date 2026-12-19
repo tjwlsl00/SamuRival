@@ -25,7 +25,7 @@
 
 
 
-ゲームプレイ動画（更新中）
+プレイ動画
 --
 [![寒ライバル](https://img.youtube.com/vi/so1GkODCbRw/maxresdefault.jpg)](https://www.youtube.com/watch?v=so1GkODCbRw)
 https://youtu.be/so1GkODCbRw
